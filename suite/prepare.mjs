@@ -16,7 +16,7 @@
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { image } from "./image.mjs";
 
@@ -37,8 +37,16 @@ const { values: asked } = parseArgs({
 const ROOT = join(import.meta.dirname, "..");
 if (asked["for-breaks"]) Object.assign(asked, JSON.parse(readFileSync(join(ROOT, "breaks.json"), "utf8")).versions);
 const TO = resolve(asked.to ?? join(ROOT, asked["for-breaks"] ? "packages-for-breaks" : "packages"));
-const run = (program, args, options = {}) =>
-  execFileSync(program, args, { stdio: ["ignore", "pipe", "inherit"], encoding: "utf8", ...options });
+const run = (program, args, options = {}) => {
+  // On Windows npm is no program but a script, which comes with Node.js and is started by it.
+  const isScript = program === "npm" && process.platform === "win32";
+  const npm = join(dirname(process.execPath), "node_modules", "npm", "bin", "npm-cli.js");
+  return execFileSync(isScript ? process.execPath : program, isScript ? [npm, ...args] : args, {
+    stdio: ["ignore", "pipe", "inherit"],
+    encoding: "utf8",
+    ...options,
+  });
+};
 
 /** What was asked for, by package: a version, or a packed file. */
 const wanted = () => {

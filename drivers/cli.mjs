@@ -6,7 +6,7 @@
 //   NOVITORA_PACKAGES=<folder with node_modules> node drivers/cli.mjs
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 
 const given = JSON.parse(readFileSync(0, "utf8"));
 // What a scenario puts behind the address begins with / or ?, so the address itself is over by then.
@@ -75,7 +75,7 @@ child.on("close", (exit, signal) => {
     job: jobs.find((one) => one.job_id)?.job_id,
     job_status: jobs[0]?.status,
     entries: Array.isArray(list) ? list.length : undefined,
-    saved: paths.map((path) => relative(process.cwd(), path)),
+    saved: paths.map((path) => relative(process.cwd(), path).replaceAll(sep, "/")),
     said: out.slice(0, 20_000),
     ms: Math.round(performance.now() - began),
   };

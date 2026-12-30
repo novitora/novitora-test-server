@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Uptraff Ltd (Novitora). Licensed under the MIT License (see LICENSE).
 // Runs one scenario with one client: a server of its own, a folder of its own, a home of its own.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   access,
@@ -102,11 +102,13 @@ const makeFiles = async (folder, { run = {}, files = {}, many = {}, before = {},
 
 const filesIn = async (folder) => {
   const found = {};
+  // A scenario writes its paths with / on every system.
+  const named = (path) => relative(folder, path).replaceAll(sep, "/");
   for (const one of await readdir(folder, { recursive: true, withFileTypes: true })) {
     if (one.isDirectory()) continue;
     const path = join(one.parentPath, one.name);
     if (one.isSymbolicLink()) {
-      found[relative(folder, path)] = { link: true };
+      found[named(path)] = { link: true };
       continue;
     }
     // A source of several gigabytes stays on the disk: its size and its first line say enough.
@@ -114,11 +116,11 @@ const filesIn = async (folder) => {
       const start = Buffer.alloc(200);
       const file = await open(path);
       await file.read(start).finally(() => file.close());
-      found[relative(folder, path)] = { size: (await stat(path)).size, sha256: null, start: start.toString("latin1") };
+      found[named(path)] = { size: (await stat(path)).size, sha256: null, start: start.toString("latin1") };
       continue;
     }
     const bytes = await readFile(path).catch(() => Buffer.alloc(0));
-    found[relative(folder, path)] = {
+    found[named(path)] = {
       size: bytes.length,
       sha256: sha256(bytes),
       start: bytes.subarray(0, 200).toString("latin1"),
@@ -137,8 +139,10 @@ const drive = (command, { line, cwd, env, stop, most }) =>
     const child = spawn(command[0], command.slice(1), { cwd, env, stdio: ["pipe", "pipe", "pipe"], detached: true });
     const kill = (signal) => {
       try {
-        // A group of its own, so that the program the driver has started gets the signal too.
-        process.kill(process.platform === "win32" ? child.pid : -child.pid, signal);
+        // The program that the driver has started ends with it. Windows knows no signals, so there it is always by force.
+        if (process.platform === "win32") {
+          spawnSync("taskkill", ["/pid", String(child.pid), "/t", "/f"], { stdio: "ignore" });
+        } else process.kill(-child.pid, signal);
       } catch {
         // It has ended already.
       }
@@ -155,7 +159,13 @@ const drive = (command, { line, cwd, env, stop, most }) =>
     child.stdin.end(`${JSON.stringify(line)}\n`);
     const timer = setTimeout(() => kill("SIGKILL"), most);
     let ended = false;
-    stop?.(kill, () => ended);
+    let isForced = false;
+    const end = (signal) => {
+      // Then nobody can hear a last word from it, and that is no fault. After its time is over it is one.
+      isForced = process.platform === "win32";
+      kill(signal);
+    };
+    stop?.(end, () => ended);
     child.once("error", (error) => {
       err += error.message;
     });
@@ -173,6 +183,7 @@ const drive = (command, { line, cwd, env, stop, most }) =>
         answer,
         exit,
         signal,
+        isForced,
         said: everythingSaid(err, out, answer),
         out,
         err,

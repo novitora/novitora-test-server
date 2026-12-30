@@ -27,7 +27,8 @@ const CHECKS = {
     `exit code ${last.answer.exit}, and should be ${wanted}`,
   /** The exit codes of all runs, for the clients that have some. */
   exits: (wanted, { runs }) => {
-    const codes = runs.map(({ answer, exit }) => answer?.exit ?? exit);
+    // Whoever is ended by force has no exit code of their own.
+    const codes = runs.map(({ answer, exit, isForced }, at) => (isForced ? wanted[at] : (answer?.exit ?? exit)));
     return (
       JSON.stringify(codes) === JSON.stringify(wanted) ||
       `the runs ended with ${codes.join(", ")}, and should with ${wanted.join(", ")}`
@@ -274,7 +275,8 @@ export const judge = (expect, { client, runs, journal, files, given, before, sce
   const wrong = judgeParts(expected, all);
   // What holds for every scenario, whatever it is about.
   if (said.includes(KEY) && !scenario.shows_key) wrong.push("the key is shown");
-  if (!last.answer && expected.ends !== "crash") wrong.push(`the driver gave no answer: ${last.said.slice(-500)}`);
+  if (!last.answer && !last.isForced && expected.ends !== "crash")
+    wrong.push(`the driver gave no answer: ${last.said.slice(-500)}`);
   if (!scenario.stop)
     for (const path of Object.keys(files)) if (/\.part$|\.novitora-/.test(path)) wrong.push(`${path} is left behind`);
   for (const [path, text] of Object.entries(before))
