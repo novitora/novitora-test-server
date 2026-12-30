@@ -1,0 +1,1390 @@
+{
+  "versions": {
+    "node": "1.7.0",
+    "python": "1.7.0",
+    "cli": "1.3.1",
+    "action": "v1.1.4"
+  },
+  "breaks": [
+    {
+      "id": "no-repeat-key",
+      "why": "Every try is new work, and is paid again.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/transport.js",
+          "changes": [
+            {
+              "find": "            headers[\"idempotency-key\"] = key;",
+              "put": "            void key;"
+            }
+          ]
+        }
+      ],
+      "red": [
+        "start-answer-lost-once",
+        "start-ends-in-500-after-the-work-began",
+        "same-work-twice",
+        "killed-while-waiting",
+        "killed-while-saving",
+        "queue-hands-out-the-same-work-twice",
+        "the-same-key-for-other-work",
+        "start-of-a-batch-answer-lost"
+      ]
+    },
+    {
+      "id": "no-time-limit",
+      "why": "A server that says nothing holds the program for ever.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/transport.js",
+          "changes": [
+            {
+              "find": "const timer = setTimeout(() => clock.abort(), limit);",
+              "put": "const timer = setTimeout(() => clock.abort(), LONGEST_TIMER_MS);"
+            }
+          ]
+        }
+      ],
+      "red": ["silent-start"]
+    },
+    {
+      "id": "no-size-check",
+      "why": "Half a file is saved as if it were whole.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/download.js",
+          "changes": [
+            {
+              "find": "const missing = Math.max(skip, (size ?? 0) - received);",
+              "put": "const missing = 0;"
+            }
+          ]
+        }
+      ],
+      "red": ["download-stops-before-its-last-byte", "download-stops-and-nobody-knows-its-size"]
+    },
+    {
+      "id": "no-repeat-key-in-python",
+      "why": "Every try is new work, and is paid again.",
+      "client": "python",
+      "edits": [
+        {
+          "file": "novitora/_steps.py",
+          "changes": [
+            {
+              "find": "        headers[\"idempotency-key\"] = key\n",
+              "put": "        pass\n"
+            }
+          ]
+        }
+      ],
+      "red": ["start-answer-lost-once"]
+    },
+    {
+      "id": "no-time-limit-in-python",
+      "why": "A server that says nothing holds the program for ever.",
+      "client": "python",
+      "edits": [
+        {
+          "file": "novitora/_runners.py",
+          "changes": [
+            {
+              "find": "self.end = time.monotonic() + seconds",
+              "put": "self.end = time.monotonic() + 1e6"
+            }
+          ]
+        }
+      ],
+      "red": ["silent-start"]
+    },
+    {
+      "id": "no-size-check-in-python",
+      "why": "Half a file is saved as if it were whole.",
+      "client": "python",
+      "edits": [
+        {
+          "file": "novitora/_download.py",
+          "changes": [
+            {
+              "find": "missing = max(self.skip, (self.size or 0) - self.received)",
+              "put": "missing = 0"
+            }
+          ]
+        }
+      ],
+      "red": ["download-stops-before-its-last-byte"]
+    },
+    {
+      "id": "a-late-answer-is-the-end",
+      "why": "What took too long is not tried again.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/transport.js",
+          "changes": [
+            {
+              "find": "if (!always || tried >= tries) {",
+              "put": "if (late || !always || tried >= tries) {"
+            }
+          ]
+        }
+      ],
+      "red": ["silent-start-with-the-usual-limit"]
+    },
+    {
+      "id": "the-limit-ends-with-the-first-byte",
+      "why": "The time limit is for the headers alone.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/transport.js",
+          "changes": [
+            {
+              "find": "return await read(response, opened, tried);",
+              "put": "{\n                    opened();\n                    return await read(response, opened, tried);\n                }"
+            }
+          ]
+        }
+      ],
+      "red": ["a-start-answered-one-byte-a-second", "an-answer-without-an-end"]
+    },
+    {
+      "id": "every-refusal-is-repeated",
+      "why": "What cannot get better is tried again.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/transport.js",
+          "changes": [
+            {
+              "find": "const isRefused = didNothing(response.status);",
+              "put": "const isRefused = didNothing(response.status) || response.status < 500;"
+            }
+          ]
+        }
+      ],
+      "red": [
+        "no-credits",
+        "wrong-key",
+        "an-error-code-that-is-newer-than-the-package",
+        "a-status-that-is-newer-than-the-package"
+      ]
+    },
+    {
+      "id": "a-failed-job-is-a-result",
+      "why": "Nobody hears that a job has failed.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/client.js",
+          "changes": [
+            {
+              "find": "if (hasEnded(job) && job.status !== \"succeeded\")",
+              "put": "if (false)"
+            }
+          ]
+        }
+      ],
+      "red": ["job-fails", "a-job-fails-for-a-reason-that-is-newer"]
+    },
+    {
+      "id": "running-is-an-end",
+      "why": "The first answer is taken for the last one.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/wait.js",
+          "changes": [
+            {
+              "find": "new Set([\"succeeded\", \"failed\", \"canceled\", \"finished\"])",
+              "put": "new Set([\"succeeded\", \"failed\", \"canceled\", \"finished\", \"queued\", \"running\"])"
+            }
+          ]
+        }
+      ],
+      "red": ["a-file-of-a-batch-fails", "stop-in-the-middle"]
+    },
+    {
+      "id": "only-known-states-go-on",
+      "why": "A state that nobody has heard of counts as an end.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/wait.js",
+          "changes": [
+            {
+              "find": "ENDED.has(thing.status)",
+              "put": "![\"queued\", \"running\"].includes(thing.status)"
+            }
+          ]
+        }
+      ],
+      "red": ["a-state-that-is-newer-than-the-package"]
+    },
+    {
+      "id": "the-named-pause-is-not-kept",
+      "why": "The API says when to come back, and nobody listens.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/transport.js",
+          "changes": [
+            {
+              "find": "const asked = headers ? retryAfterSeconds(headers) : undefined;",
+              "put": "const asked = undefined;"
+            }
+          ]
+        }
+      ],
+      "red": ["come-back-in-2-seconds", "come-back-at-a-time", "come-back-in-2-minutes"]
+    },
+    {
+      "id": "short-pauses",
+      "why": "All tries fall into the same bad second.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/transport.js",
+          "changes": [
+            {
+              "find": "[1, 4, 8, 15, 30]",
+              "put": "[0.1, 0.1, 0.1, 0.1, 0.1]"
+            }
+          ]
+        }
+      ],
+      "red": ["the-pauses-between-the-tries"]
+    },
+    {
+      "id": "the-first-break-ends-the-wait",
+      "why": "One bad answer, and a job that is paid is lost.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/wait.js",
+          "changes": [
+            {
+              "find": "if (!isBreak || !client.repeats(plain))",
+              "put": "if (true)"
+            }
+          ]
+        }
+      ],
+      "red": ["busy-for-4-seconds-while-waiting"]
+    },
+    {
+      "id": "the-longest-wait-is-not-kept",
+      "why": "The program waits longer than it was told to.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/wait.js",
+          "changes": [
+            {
+              "find": "return now() + maxWait;",
+              "put": "return Number.POSITIVE_INFINITY;"
+            }
+          ]
+        }
+      ],
+      "red": ["a-job-longer-than-the-longest-wait"]
+    },
+    {
+      "id": "asks-all-the-time",
+      "why": "A long job is asked for twice a second.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/wait.js",
+          "changes": [
+            {
+              "find": "...(hold > 0 ? { query: { wait: hold } } : {})",
+              "put": ""
+            },
+            {
+              "find": "const rest = Math.max(pause, 1000 - (now() - asked));",
+              "put": "const rest = 500;"
+            }
+          ]
+        }
+      ],
+      "red": ["a-long-job-is-not-asked-for-all-the-time"]
+    },
+    {
+      "id": "a-broken-download-is-over",
+      "why": "The download does not go on where it broke off.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/download.js",
+          "changes": [
+            {
+              "find": "await take(await askAgain(cause));",
+              "put": "throw cause;"
+            }
+          ]
+        }
+      ],
+      "red": [
+        "a-silent-download",
+        "download-stops-in-the-middle",
+        "download-in-pieces-stops-in-the-middle",
+        "a-server-that-cannot-go-on"
+      ]
+    },
+    {
+      "id": "any-answer-is-taken",
+      "why": "A web page is taken for a job.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/transport.js",
+          "changes": [
+            {
+              "find": "    throw new Error(`this came instead",
+              "put": "    return {};\n    throw new Error(`this came instead"
+            }
+          ]
+        }
+      ],
+      "red": ["a-web-page-instead-of-the-job"]
+    },
+    {
+      "id": "a-broken-connection-is-the-end",
+      "why": "Where the connection broke off, the file is taken to end.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/download.js",
+          "changes": [
+            {
+              "find": "if (told !== null && told !== size)",
+              "put": "if (false)"
+            },
+            {
+              "find": "await take(await askAgain(cause));",
+              "put": "return undefined;"
+            }
+          ]
+        }
+      ],
+      "red": ["fewer-bytes-than-were-told"]
+    },
+    {
+      "id": "only-a-whole-job-is-waited-for",
+      "why": "Another program that knows the id cannot wait.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/client.js",
+          "changes": [
+            {
+              "find": "const id = typeof job === \"string\" ? job : job.id;",
+              "put": "const id = job.id;"
+            }
+          ]
+        }
+      ],
+      "red": ["wait-by-the-id-alone"]
+    },
+    {
+      "id": "a-part-is-sent-once",
+      "why": "One lost answer ends a long upload.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/files.js",
+          "changes": [
+            {
+              "find": "await client.json(call, { ...options, signal });",
+              "put": "await client.json(call, { ...options, signal, retries: false });"
+            }
+          ]
+        }
+      ],
+      "red": ["a-file-over-20-mb"]
+    },
+    {
+      "id": "not-found-is-a-file",
+      "why": "The page that says no is saved as the result.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/transport.js",
+          "changes": [
+            {
+              "find": "if (response.ok)",
+              "put": "if (response.ok || (call.auth === false && response.status === 404))"
+            }
+          ]
+        }
+      ],
+      "red": ["the-link-has-run-out"]
+    },
+    {
+      "id": "a-broken-part-stays",
+      "why": "What could not be saved whole is left behind.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/node.js",
+          "changes": [
+            {
+              "find": "        await rm(partial, { force: true });\n",
+              "put": ""
+            }
+          ]
+        }
+      ],
+      "red": ["a-full-disk"]
+    },
+    {
+      "id": "sizes-only-to-4-gb",
+      "why": "Of a big file only the first bytes are sent.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/files.js",
+          "changes": [
+            {
+              "find": "json: { name, size: blob.size }",
+              "put": "json: { name, size: blob.size % 2 ** 32 }"
+            }
+          ]
+        }
+      ],
+      "red": ["more-than-4-gb"]
+    },
+    {
+      "id": "every-part-is-the-first",
+      "why": "The parts of a big file are put together wrongly.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/files.js",
+          "changes": [
+            {
+              "find": "blob.slice(part.offset, part.offset + part.size)",
+              "put": "blob.slice(0, part.size)"
+            }
+          ]
+        }
+      ],
+      "red": ["a-file-in-several-parts"]
+    },
+    {
+      "id": "the-last-byte-is-not-sent",
+      "why": "A byte of every file is lost on the way.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/files.js",
+          "changes": [
+            {
+              "find": "new Blob([start]), value.blob, ",
+              "put": "new Blob([start]), value.blob.slice(0, -1), "
+            }
+          ]
+        }
+      ],
+      "red": ["a-file-arrives-whole"]
+    },
+    {
+      "id": "an-empty-file-is-filled",
+      "why": "Nobody hears that a file is empty.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/files.js",
+          "changes": [
+            {
+              "find": "new Blob([start]), value.blob, ",
+              "put": "new Blob([start]), value.blob.size ? value.blob : new Blob([\" \"]), "
+            }
+          ]
+        }
+      ],
+      "red": ["an-empty-file"]
+    },
+    {
+      "id": "a-missing-file-is-empty",
+      "why": "A slip in a path becomes a job.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/node.js",
+          "changes": [
+            {
+              "find": "    const { size, isFile } = await stat(path)",
+              "put": "    if (!(await stat(path).catch(() => null)))\n        return new Blob([]);\n    const { size, isFile } = await stat(path)"
+            }
+          ]
+        }
+      ],
+      "red": ["a-file-that-is-not-there"]
+    },
+    {
+      "id": "no-zip-is-saved",
+      "why": "Several files cannot be saved at all.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/node.js",
+          "changes": [
+            {
+              "find": "!/\\.zip$/i.test(target)",
+              "put": "true"
+            }
+          ]
+        }
+      ],
+      "red": ["several-files-come-as-a-zip"]
+    },
+    {
+      "id": "an-object-is-no-file",
+      "why": "What was uploaded cannot be used.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/files.js",
+          "changes": [
+            {
+              "find": "return isText(id) && /^[a-z]+_[A-Za-z0-9]+$/.test(id) ? id : undefined;",
+              "put": "return undefined;"
+            }
+          ]
+        }
+      ],
+      "red": ["a-file-sent-once-for-two-jobs"]
+    },
+    {
+      "id": "any-name-is-a-path",
+      "why": "The name of a result leads out of the folder.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/node.js",
+          "changes": [
+            {
+              "find": "join(path, basename(download.name))",
+              "put": "join(path, download.name)"
+            }
+          ]
+        },
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/download.js",
+          "changes": [
+            {
+              "find": "given.split(/[\\\\/]/).pop()",
+              "put": "given"
+            }
+          ]
+        }
+      ],
+      "red": ["a-result-named-like-a-way-out"]
+    },
+    {
+      "id": "redirects-are-followed",
+      "why": "The key goes wherever an answer sends it.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/transport.js",
+          "changes": [
+            {
+              "find": "const response = await this.fetch(url, {",
+              "put": "const response = await (async (to, init) => {\n                    const first = await this.fetch(to, init);\n                    const next = first.headers.get(\"location\");\n                    return next ? this.fetch(new URL(next, to).href, init) : first;\n                })(url, {"
+            }
+          ]
+        }
+      ],
+      "red": ["a-redirect-leads-away"]
+    },
+    {
+      "id": "every-call-gets-the-key",
+      "why": "Storage gets a key that it has no use for.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/transport.js",
+          "changes": [
+            {
+              "find": "if (own && call.auth !== false)",
+              "put": "if (true)"
+            }
+          ]
+        }
+      ],
+      "red": ["a-link-gets-no-key"]
+    },
+    {
+      "id": "the-error-shows-the-key",
+      "why": "Errors go into logs, and the key with them.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/transport.js",
+          "changes": [
+            {
+              "find": "new NovitoraError(\"The API key has a space, a line break or another character that no key has.\")",
+              "put": "new NovitoraError(`This is no key: ${key}`)"
+            }
+          ]
+        }
+      ],
+      "red": ["a-key-with-a-line-break"]
+    },
+    {
+      "id": "any-id-is-taken",
+      "why": "The call goes to another address than the one that was meant.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/transport.js",
+          "changes": [
+            {
+              "find": "if (typeof value !== \"string\" || !value || value === \".\" || value === \"..\") {",
+              "put": "if (false) {"
+            }
+          ]
+        }
+      ],
+      "red": ["an-id-that-is-a-way-up", "an-empty-id"]
+    },
+    {
+      "id": "a-text-can-be-a-path",
+      "why": "Whoever sends a text to a server gets the file of that name.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/files.js",
+          "changes": [
+            {
+              "find": "        if (REFERENCE.test(value))\n            return value;",
+              "put": "        if (REFERENCE.test(value))\n            return value;\n        const disk = process.getBuiltinModule(\"node:fs\");\n        if (disk.existsSync(value))\n            return `data:text/plain;base64,${disk.readFileSync(value, \"base64\")}`;"
+            }
+          ]
+        }
+      ],
+      "red": ["text-is-never-a-path"]
+    },
+    {
+      "id": "links-are-followed-when-saving",
+      "why": "The result is written into a file somewhere else.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/node.js",
+          "changes": [
+            {
+              "find": "await rename(partial, target);",
+              "put": "await (await import(\"node:fs/promises\")).copyFile(partial, target);\n        await rm(partial);"
+            }
+          ]
+        }
+      ],
+      "red": ["a-link-lies-where-the-result-goes"]
+    },
+    {
+      "id": "only-known-tools",
+      "why": "A new tool needs a new package.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/client.js",
+          "changes": [
+            {
+              "find": "        const path = `/v1/tools/${segment(tool)}`;",
+              "put": "        if (tool !== \"convert\")\n            throw new NovitoraError(\"There is no such tool.\");\n        const path = `/v1/tools/${segment(tool)}`;"
+            }
+          ]
+        }
+      ],
+      "red": ["a-tool-that-is-newer-than-the-package"]
+    },
+    {
+      "id": "only-known-fields",
+      "why": "A new field breaks the programs that are there.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/transport.js",
+          "changes": [
+            {
+              "find": "    if (typeof answer === \"object\" && answer !== null && !Array.isArray(answer))",
+              "put": "    if (answer?.mood)\n        throw new Error(\"unknown field\");\n    if (typeof answer === \"object\" && answer !== null && !Array.isArray(answer))"
+            }
+          ]
+        }
+      ],
+      "red": ["fields-that-are-newer-than-the-package"]
+    },
+    {
+      "id": "nobody-hears-of-an-end",
+      "why": "What is going to end is not said.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/transport.js",
+          "changes": [
+            {
+              "find": "if (!headers.get(\"deprecation\"))",
+              "put": "if (true)"
+            }
+          ]
+        }
+      ],
+      "red": ["something-is-going-to-end"]
+    },
+    {
+      "id": "a-link-is-no-file",
+      "why": "A link has to be downloaded first.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/files.js",
+          "changes": [
+            {
+              "find": "/^(https?:\\/\\/|data:|",
+              "put": "/^(data:|"
+            }
+          ]
+        }
+      ],
+      "red": ["a-link-as-the-file"]
+    },
+    {
+      "id": "nobody-says-who-calls",
+      "why": "We cannot tell which version sends broken calls.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/transport.js",
+          "changes": [
+            {
+              "find": "            headers[\"user-agent\"] = this.userAgent;",
+              "put": "            ;"
+            }
+          ]
+        }
+      ],
+      "red": ["who-is-calling"]
+    },
+    {
+      "id": "no-signature-is-checked",
+      "why": "Anybody can send a message that looks like ours.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/webhooks.js",
+          "changes": [
+            {
+              "find": "if (!good)",
+              "put": "if (false)"
+            }
+          ]
+        }
+      ],
+      "red": [
+        "webhook-changed-on-the-way",
+        "webhook-time-changed-on-the-way",
+        "webhook-id-changed-on-the-way",
+        "webhook-wrong-secret",
+        "webhook-only-the-old-secret",
+        "webhook-public-key-changed-on-the-way",
+        "webhook-for-another-customer",
+        "webhook-empty-signature-of-a-kind"
+      ]
+    },
+    {
+      "id": "no-signature-is-needed",
+      "why": "Whoever leaves the signature out gets in.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/webhooks.js",
+          "changes": [
+            {
+              "find": "if (typeof value !== \"string\" || !value)",
+              "put": "if (name === \"webhook-signature\" && !value)\n        return \"\";\n    if (typeof value !== \"string\" || !value)"
+            },
+            {
+              "find": "if (!good)",
+              "put": "if (!good && signatures.length)"
+            }
+          ]
+        }
+      ],
+      "red": ["webhook-no-signature"]
+    },
+    {
+      "id": "no-age-is-checked",
+      "why": "A message that somebody kept can be sent again.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/webhooks.js",
+          "changes": [
+            {
+              "find": "if (Math.abs(now - Number(time)) > tolerance) {",
+              "put": "if (false) {"
+            }
+          ]
+        }
+      ],
+      "red": [
+        "webhook-301-seconds-old",
+        "webhook-from-last-year",
+        "webhook-301-seconds-ahead",
+        "webhook-too-old-by-the-real-clock"
+      ]
+    },
+    {
+      "id": "one-second-too-strict",
+      "why": "A real message is refused at the edge.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/webhooks.js",
+          "changes": [
+            {
+              "find": "> tolerance) {",
+              "put": ">= tolerance) {"
+            }
+          ]
+        }
+      ],
+      "red": ["webhook-300-seconds-old"]
+    },
+    {
+      "id": "a-clock-in-milliseconds",
+      "why": "Every real message is refused, and no test with a fixed time sees it.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/webhooks.js",
+          "changes": [
+            {
+              "find": "now = Date.now() / 1000",
+              "put": "now = Date.now()"
+            }
+          ]
+        }
+      ],
+      "red": ["webhook-by-the-real-clock"]
+    },
+    {
+      "id": "only-the-first-secret",
+      "why": "While a secret is changed, messages are lost.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/webhooks.js",
+          "changes": [
+            {
+              "find": "[options.secret ?? []].flat()",
+              "put": "[options.secret ?? []].flat().slice(0, 1)"
+            }
+          ]
+        }
+      ],
+      "red": ["webhook-two-secrets-given"]
+    },
+    {
+      "id": "only-the-first-signature",
+      "why": "While a secret is changed, messages are lost.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/webhooks.js",
+          "changes": [
+            {
+              "find": ".slice(0, MOST_SIGNATURES)",
+              "put": ".slice(0, 1)"
+            }
+          ]
+        }
+      ],
+      "red": ["webhook-old-and-new-secret", "webhook-unknown-signature-beside-it"]
+    },
+    {
+      "id": "letters-instead-of-bytes",
+      "why": "A message with an umlaut is refused.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/webhooks.js",
+          "changes": [
+            {
+              "find": "return encoder.encode(body);",
+              "put": "return Uint8Array.from(body, (letter) => letter.charCodeAt(0));"
+            }
+          ]
+        }
+      ],
+      "red": ["webhook-letters-of-every-kind"]
+    },
+    {
+      "id": "only-known-events",
+      "why": "A new event breaks the programs that are there.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/webhooks.js",
+          "changes": [
+            {
+              "find": "if (typeof event === \"object\" && event !== null && !Array.isArray(event))",
+              "put": "if (/^job\\.(succeeded|failed|canceled)$/.test(event.type) && Object.keys(event).every((name) => [\"id\", \"type\", \"created_at\", \"data\"].includes(name)))"
+            }
+          ]
+        }
+      ],
+      "red": ["webhook-unknown-kind", "webhook-unknown-fields"]
+    },
+    {
+      "id": "no-public-keys",
+      "why": "Messages that are signed with our key pair are refused.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/webhooks.js",
+          "changes": [
+            {
+              "find": "if (verifyKeys.length > 0) {",
+              "put": "if (false) {"
+            }
+          ]
+        }
+      ],
+      "red": ["webhook-public-key"]
+    },
+    {
+      "id": "another-kind-of-signature",
+      "why": "No message is ever taken.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/webhooks.js",
+          "changes": [
+            {
+              "find": "signature.startsWith(\"v1,\")",
+              "put": "signature.startsWith(\"v0,\")"
+            }
+          ]
+        }
+      ],
+      "red": ["webhook-right", "webhook-sent-twice"]
+    },
+    {
+      "id": "every-run-is-new-work",
+      "why": "The same command, started again, pays again.",
+      "client": "cli",
+      "edits": [
+        {
+          "file": "node_modules/novitora/dist/run.js",
+          "changes": [
+            {
+              "find": "idempotencyKey: task.isFixed ? reference : ",
+              "put": "idempotencyKey: false ? reference : "
+            }
+          ]
+        }
+      ],
+      "red": ["ctrl-c-while-waiting"]
+    },
+    {
+      "id": "pays-before-it-looks",
+      "why": "The job is paid, and then there is no place for its result.",
+      "client": "cli",
+      "edits": [
+        {
+          "file": "node_modules/novitora/dist/run.js",
+          "changes": [
+            {
+              "find": "                for (const goal of goals)\n                    await checkFree(goal, flags.overwrite === true);\n",
+              "put": ""
+            }
+          ]
+        }
+      ],
+      "red": ["place-of-the-result-is-taken"]
+    },
+    {
+      "id": "equal-names-are-no-slip",
+      "why": "Of two results with one name nobody knows whose is whose.",
+      "client": "cli",
+      "edits": [
+        {
+          "file": "node_modules/novitora/dist/plan.js",
+          "changes": [
+            {
+              "find": "            if (other)\n                throw new UsageError(",
+              "put": "            if (false)\n                throw new UsageError("
+            }
+          ]
+        }
+      ],
+      "red": ["two-files-with-one-name", "results-that-differ-only-in-case"]
+    },
+    {
+      "id": "again-is-not-heard",
+      "why": "Work cannot be done anew.",
+      "client": "cli",
+      "edits": [
+        {
+          "file": "node_modules/novitora/dist/plan.js",
+          "changes": [
+            {
+              "find": "isFixed: !flags.again && (",
+              "put": "isFixed: ("
+            }
+          ]
+        }
+      ],
+      "red": ["the-same-work-once-more-on-purpose"]
+    },
+    {
+      "id": "goes-on-with-a-bad-key",
+      "why": "Every file of a folder is refused, one after the other.",
+      "client": "cli",
+      "edits": [
+        {
+          "file": "node_modules/novitora/dist/run.js",
+          "changes": [
+            {
+              "find": "            isHopeless ||= isForAll(error);\n",
+              "put": ""
+            }
+          ]
+        }
+      ],
+      "red": ["a-key-that-does-not-work-stops-a-folder"]
+    },
+    {
+      "id": "a-source-is-a-free-place",
+      "why": "The original is gone.",
+      "client": "cli",
+      "edits": [
+        {
+          "file": "node_modules/novitora/dist/plan.js",
+          "changes": [
+            {
+              "find": "for (const { path } of [...sources, ...beside.map(([, one]) => one)])",
+              "put": "for (const { path } of [])"
+            }
+          ]
+        }
+      ],
+      "red": ["a-result-never-replaces-a-source"]
+    },
+    {
+      "id": "a-dash-is-always-a-flag",
+      "why": "A file whose name begins with a dash cannot be named.",
+      "client": "cli",
+      "edits": [
+        {
+          "file": "node_modules/novitora/dist/inputs.js",
+          "changes": [
+            {
+              "find": "if (text.trim() === \"\")",
+              "put": "if (text.trim() === \"\" || text.startsWith(\"-\"))"
+            }
+          ]
+        }
+      ],
+      "red": ["odd-names"]
+    },
+    {
+      "id": "a-new-folder-is-a-file",
+      "why": "What was meant as a folder becomes a file.",
+      "client": "cli",
+      "edits": [
+        {
+          "file": "node_modules/novitora/dist/results.js",
+          "changes": [
+            {
+              "find": "extname(path) === \"\")",
+              "put": "false)"
+            }
+          ]
+        }
+      ],
+      "red": ["a-folder-name-with-one-file-in-it"]
+    },
+    {
+      "id": "from-is-not-heard",
+      "why": "A flag does nothing.",
+      "client": "cli",
+      "edits": [
+        {
+          "file": "node_modules/novitora/dist/plan.js",
+          "changes": [
+            {
+              "find": "        fields.from_format = format(flags.from);",
+              "put": "        ;"
+            }
+          ]
+        }
+      ],
+      "red": ["every-flag-of-the-command"]
+    },
+    {
+      "id": "together-is-not-heard",
+      "why": "A flag does nothing.",
+      "client": "cli",
+      "edits": [
+        {
+          "file": "node_modules/novitora/dist/plan.js",
+          "changes": [
+            {
+              "find": "const first = flags.together ? tool.file_fields.find((one) => one.max_files > 1) : tool.file_fields[0];",
+              "put": "const first = tool.file_fields[0];"
+            }
+          ]
+        }
+      ],
+      "red": ["one-job-for-several-files"]
+    },
+    {
+      "id": "no-wait-is-not-heard",
+      "why": "A flag does nothing.",
+      "client": "cli",
+      "edits": [
+        {
+          "file": "node_modules/novitora/dist/run.js",
+          "changes": [
+            {
+              "find": "            if (!flags.wait) {",
+              "put": "            if (false) {"
+            }
+          ]
+        }
+      ],
+      "red": ["start-now-and-fetch-later"]
+    },
+    {
+      "id": "messages-as-they-come",
+      "why": "An answer can write over what stands on the screen.",
+      "client": "cli",
+      "edits": [
+        {
+          "file": "node_modules/novitora/dist/inputs.js",
+          "changes": [
+            {
+              "find": "text.replace(/\\p{Cc}/gu, \" \")",
+              "put": "text"
+            }
+          ]
+        }
+      ],
+      "red": ["colours-in-a-message"]
+    },
+    {
+      "id": "what-is-fetched-is-not-saved",
+      "why": "The result is paid, and cannot be fetched later.",
+      "client": "cli",
+      "edits": [
+        {
+          "file": "node_modules/novitora/dist/program.js",
+          "changes": [
+            {
+              "find": "result.outputs = await saveJob(context.client, job, place, signal);",
+              "put": "result.outputs = [];"
+            }
+          ]
+        }
+      ],
+      "red": ["every-other-command"]
+    },
+    {
+      "id": "an-event-goes-nowhere",
+      "why": "The program never hears that its job has ended.",
+      "client": "cli",
+      "edits": [
+        {
+          "file": "node_modules/novitora/dist/webhooks/listen.js",
+          "changes": [
+            {
+              "find": "io.stdout(lineOf(event, await deliver(event, { url, secret, signal })));",
+              "put": "throw new Error(\"nobody was told\");"
+            }
+          ]
+        }
+      ],
+      "red": ["events-on-this-computer"]
+    },
+    {
+      "id": "twice-is-once",
+      "why": "Whoever tries an event that comes twice is told that all is well, and it came once.",
+      "client": "cli",
+      "edits": [
+        {
+          "file": "node_modules/novitora/dist/webhooks/trigger.js",
+          "changes": [
+            {
+              "find": "let count = flags.twice ? 2 : 1;",
+              "put": "let count = 1;"
+            }
+          ]
+        }
+      ],
+      "red": ["a-sample-event"]
+    },
+    {
+      "id": "the-wrong-signature-is-right",
+      "why": "A program that checks nothing would look safe.",
+      "client": "cli",
+      "edits": [
+        {
+          "file": "node_modules/novitora/dist/webhooks/trigger.js",
+          "changes": [
+            {
+              "find": "flags.wrongSignature ? `whsec_${Buffer.alloc(32).toString(\"base64\")}` : secret",
+              "put": "secret"
+            }
+          ]
+        }
+      ],
+      "red": ["a-sample-event"]
+    },
+    {
+      "id": "late-is-not-heard",
+      "why": "The event is as fresh as any other, so nobody sees what a late one does.",
+      "client": "cli",
+      "edits": [
+        {
+          "file": "node_modules/novitora/dist/webhooks/trigger.js",
+          "changes": [
+            {
+              "find": "isLate: flags.late === true",
+              "put": "isLate: false"
+            }
+          ]
+        }
+      ],
+      "red": ["a-sample-event"]
+    },
+    {
+      "id": "events-without-a-signature",
+      "why": "The program would refuse each event, or stop checking.",
+      "client": "cli",
+      "edits": [
+        {
+          "file": "node_modules/novitora/dist/webhooks/deliver.js",
+          "changes": [
+            {
+              "find": "        ...signed(event.id, body, secret),\n",
+              "put": ""
+            }
+          ]
+        }
+      ],
+      "red": ["events-on-this-computer"]
+    },
+    {
+      "id": "json-is-not-heard",
+      "why": "A program that reads the answer gets a path where it asked for JSON.",
+      "client": "cli",
+      "edits": [
+        {
+          "file": "node_modules/novitora/dist/program.js",
+          "changes": [
+            {
+              "find": "            if (flags.json)\n                return print([result]);\n",
+              "put": ""
+            }
+          ]
+        }
+      ],
+      "red": ["every-answer-as-json"]
+    },
+    {
+      "id": "the-job-goes-on",
+      "why": "The command says it is done, and the job goes on.",
+      "client": "cli",
+      "edits": [
+        {
+          "file": "node_modules/novitora/dist/program.js",
+          "changes": [
+            {
+              "find": ".client.jobs.cancel(id, { signal })",
+              "put": ".client.jobs.get(id, {}, { signal })"
+            }
+          ]
+        }
+      ],
+      "red": ["a-job-is-stopped"]
+    },
+    {
+      "id": "equal-names-are-no-slip-in-a-workflow",
+      "why": "Of two results with one name nobody knows whose is whose.",
+      "client": "action",
+      "edits": [
+        {
+          "file": "dist/index.mjs",
+          "changes": [
+            {
+              "find": "      if (other)\n",
+              "put": "      if (false)\n"
+            }
+          ]
+        }
+      ],
+      "red": ["two-files-with-one-name-in-a-workflow"]
+    },
+    {
+      "id": "again-is-not-passed-on",
+      "why": "Work cannot be done anew.",
+      "client": "action",
+      "edits": [
+        {
+          "file": "dist/index.mjs",
+          "changes": [
+            {
+              "find": "    ...flag(\"each\"),\n    ...flag(\"again\")\n",
+              "put": "    ...flag(\"each\")\n"
+            }
+          ]
+        }
+      ],
+      "red": ["the-same-workflow-once-more-on-purpose"]
+    },
+    {
+      "id": "a-source-is-a-free-place-in-a-workflow",
+      "why": "The original is gone.",
+      "client": "action",
+      "edits": [
+        {
+          "file": "dist/index.mjs",
+          "changes": [
+            {
+              "find": "for (const { path: path2 } of [...sources2, ...beside.map(([, one]) => one)])",
+              "put": "for (const { path: path2 } of [])"
+            }
+          ]
+        }
+      ],
+      "red": ["a-workflow-never-replaces-a-source"]
+    },
+    {
+      "id": "the-key-is-not-hidden",
+      "why": "The runner does not know what it has to hide.",
+      "client": "action",
+      "edits": [
+        {
+          "file": "dist/index.mjs",
+          "changes": [
+            {
+              "find": "  for (const line of linesOf2(apiKey)) tellRunner(\"add-mask\", line);\n",
+              "put": ""
+            }
+          ]
+        }
+      ],
+      "red": ["every-input-of-the-action"]
+    }
+  ]
+}

@@ -1,0 +1,1547 @@
+[
+  {
+    "id": "download-stops-in-the-middle",
+    "why": "It goes on where it stopped, and the file is whole.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "a-broken-download-is-over"
+    },
+    "short": true,
+    "files": {
+      "invoice.docx": "300000-bytes"
+    },
+    "faults": [
+      {
+        "call": "download",
+        "do": "cut",
+        "after_bytes": 100000
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000,
+      "calls": {
+        "download": 2
+      }
+    }
+  },
+  {
+    "id": "download-stops-and-nobody-knows-its-size",
+    "why": "An answer without a length ends like one that is done. The job says how big the result is.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-size-check"
+    },
+    "files": {
+      "invoice.docx": "300000-bytes"
+    },
+    "faults": [
+      {
+        "call": "download",
+        "do": "cut",
+        "after_bytes": 100000,
+        "size": "unknown"
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "download-in-pieces-stops-in-the-middle",
+    "why": "The same when the answer comes in chunks.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "a-broken-download-is-over"
+    },
+    "files": {
+      "invoice.docx": "300000-bytes"
+    },
+    "faults": [
+      {
+        "call": "download",
+        "do": "cut",
+        "after_bytes": 200000,
+        "size": "chunks"
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "download-stops-before-its-last-byte",
+    "why": "One byte less is not the file.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-size-check"
+    },
+    "files": {
+      "invoice.docx": "300000-bytes"
+    },
+    "faults": [
+      {
+        "call": "download",
+        "do": "cut",
+        "from_the_end": 1,
+        "size": "unknown"
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "download-stops-after-every-byte",
+    "why": "It must end, and leave nothing that looks like a result.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "files": {
+      "invoice.docx": "300000-bytes"
+    },
+    "faults": [
+      {
+        "call": "download",
+        "do": "cut",
+        "after_bytes": 1,
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "is_ours": true,
+      "starts": 1,
+      "jobs_paid": 1,
+      "saved": "nothing",
+      "within_ms": 60000
+    }
+  },
+  {
+    "id": "download-never-gets-through-and-an-older-file-is-there",
+    "why": "The good old file is still there afterwards.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "files": {
+      "invoice.docx": "300000-bytes"
+    },
+    "before": {
+      "out/invoice.pdf": "an older result"
+    },
+    "faults": [
+      {
+        "call": "download",
+        "do": "cut",
+        "after_bytes": 1000,
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "saved": "nothing",
+      "within_ms": 60000
+    }
+  },
+  {
+    "id": "a-zip-stops-and-nobody-knows-its-size",
+    "why": "The ZIP of several files has no size in the job. Half of it must not be saved as if it were all.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0"
+    },
+    "files": {
+      "book.pdf": "8-pages"
+    },
+    "faults": [
+      {
+        "call": "download",
+        "do": "cut",
+        "after_bytes": 300,
+        "size": "unknown",
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "book.pdf",
+      "to": "png",
+      "save_to": "out/pages.zip"
+    },
+    "expect": {
+      "ends": "error",
+      "saved": "nothing",
+      "within_ms": 40000
+    }
+  },
+  {
+    "id": "a-zip-is-cut-and-its-size-with-it",
+    "why": "Something on the way cuts the ZIP and names the size of what is left. A ZIP says itself whether it is whole.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0"
+    },
+    "files": {
+      "book.pdf": "8-pages"
+    },
+    "faults": [
+      {
+        "call": "download",
+        "do": "wrong_size",
+        "by": -100,
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "book.pdf",
+      "to": "png",
+      "save_to": "out/pages.zip"
+    },
+    "expect": {
+      "ends": "error",
+      "saved": "nothing",
+      "within_ms": 40000
+    }
+  },
+  {
+    "id": "a-web-page-instead-of-the-result",
+    "why": "The sign-in page of a hotel is not a PDF.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "faults": [
+      {
+        "call": "download",
+        "do": "web_page",
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "is_ours": true,
+      "starts": 1,
+      "jobs_paid": 1,
+      "saved": "nothing",
+      "within_ms": 40000
+    }
+  },
+  {
+    "id": "a-web-page-instead-of-the-job",
+    "why": "Not a job, not a crash: an error that says what came.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "any-answer-is-taken"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "web_page",
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "is_ours": true,
+      "has": ["message"],
+      "repeat_keys": 1,
+      "saved": "nothing",
+      "within_ms": 20000,
+      "error": "APIConnectionError"
+    }
+  },
+  {
+    "id": "a-web-page-instead-of-the-account",
+    "why": "The same for a call that starts nothing.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "needs": ["steps"],
+    "faults": [
+      {
+        "call": "account",
+        "do": "web_page",
+        "times": 0
+      }
+    ],
+    "run": {
+      "do": ["account"]
+    },
+    "expect": {
+      "ends": "error",
+      "is_ours": true,
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "no-answer-where-a-job-should-be",
+    "why": "An answer without a word is no job. The error is one of ours, and the start may be repeated.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "status",
+        "status": 204,
+        "text": "",
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "error": "APIConnectionError",
+      "is_ours": true,
+      "repeat_keys": 1,
+      "saved": "nothing",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "a-name-that-no-disk-takes",
+    "why": "The job is paid, so its result is saved, whatever its name holds.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "answer_at_once"
+      },
+      {
+        "call": "read",
+        "do": "change_answer",
+        "times": 0,
+        "set": {
+          "outputs.0.name": "in\u0000voice.pdf"
+        }
+      },
+      {
+        "call": "start",
+        "do": "change_answer",
+        "times": 0,
+        "set": {
+          "outputs.0.name": "in\u0000voice.pdf"
+        }
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "the-job-does-not-list-its-result",
+    "why": "The link says that there is a result. Nobody may hear that all is done, and find no file.",
+    "failed": {
+      "client": "cli",
+      "version": "1.2.0"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "answer_at_once"
+      },
+      {
+        "call": "read",
+        "do": "change_answer",
+        "times": 0,
+        "set": {
+          "outputs": []
+        }
+      },
+      {
+        "call": "start",
+        "do": "change_answer",
+        "times": 0,
+        "set": {
+          "outputs": []
+        }
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "a-web-page-once-while-waiting",
+    "why": "The network signs in again, and the job goes on.",
+    "failed": {
+      "client": "python",
+      "version": "0.0.0.dev0"
+    },
+    "files": {
+      "invoice.docx": "slow"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "answer_at_once"
+      },
+      {
+        "call": "read",
+        "do": "web_page"
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "fewer-bytes-than-were-told",
+    "why": "The server says 10 more than it sends.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "a-broken-connection-is-the-end"
+    },
+    "files": {
+      "invoice.docx": "300000-bytes"
+    },
+    "faults": [
+      {
+        "call": "download",
+        "do": "wrong_size",
+        "by": 10,
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "saved": "nothing",
+      "within_ms": 40000
+    }
+  },
+  {
+    "id": "the-job-names-another-size",
+    "why": "What came is not what the job says.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "answer_at_once"
+      },
+      {
+        "call": "read",
+        "do": "change_answer",
+        "times": 0,
+        "set": {
+          "outputs.0.size": 5000
+        }
+      },
+      {
+        "call": "start",
+        "do": "change_answer",
+        "times": 0,
+        "set": {
+          "outputs.0.size": 5000
+        }
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "saved": "nothing",
+      "within_ms": 40000
+    }
+  },
+  {
+    "id": "the-file-changes-during-the-download",
+    "why": "The second half of another file does not fit the first half of this one.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "files": {
+      "invoice.docx": "300000-bytes"
+    },
+    "faults": [
+      {
+        "call": "download",
+        "do": "cut",
+        "after_bytes": 100000
+      },
+      {
+        "call": "download",
+        "do": "change_answer",
+        "nth": 2,
+        "times": 0,
+        "headers": {
+          "etag": "\"another\""
+        }
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "saved": "nothing",
+      "within_ms": 40000
+    }
+  },
+  {
+    "id": "a-server-that-cannot-go-on",
+    "why": "It sends the whole file again instead of the rest. The first part must not stand there twice.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "a-broken-download-is-over"
+    },
+    "files": {
+      "invoice.docx": "300000-bytes"
+    },
+    "faults": [
+      {
+        "call": "download",
+        "do": "cut",
+        "after_bytes": 100000
+      },
+      {
+        "call": "download",
+        "do": "ignore_range",
+        "nth": 2
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "the-link-has-run-out",
+    "why": "The error says so, and the job is not made again.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "not-found-is-a-file"
+    },
+    "faults": [
+      {
+        "call": "download",
+        "do": "expired_link",
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "error": "NotFoundError",
+      "starts": 1,
+      "jobs_paid": 1,
+      "saved": "nothing",
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "a-full-disk",
+    "why": "The result does not fit. Nothing half stays, and the job is not lost.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "a-broken-part-stays"
+    },
+    "needs": ["a small disk"],
+    "files": {
+      "invoice.docx": "300000-bytes"
+    },
+    "small_disk": "out",
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "starts": 1,
+      "jobs_paid": 1,
+      "saved": "nothing",
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "more-than-4-gb",
+    "why": "A file that a 32-bit number cannot count was once sent as its first ten bytes.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "sizes-only-to-4-gb"
+    },
+    "sizes": {
+      "film.mov": 4294967306
+    },
+    "run": {
+      "tool": "convert",
+      "file": "film.mov",
+      "to": "mp4",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "jobs": 0,
+      "saved": "nothing",
+      "within_ms": 30000
+    }
+  },
+  {
+    "id": "a-file-over-20-mb",
+    "why": "A big file goes on its own way. The answers get lost there too, and it arrives once and whole.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "a-part-is-sent-once"
+    },
+    "sizes": {
+      "film.mov": 25000000
+    },
+    "faults": [
+      {
+        "call": "start_upload",
+        "do": "drop_answer"
+      },
+      {
+        "call": "part",
+        "do": "drop_answer"
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "film.mov",
+      "to": "mp4",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 40000,
+      "sent": [25000000]
+    }
+  },
+  {
+    "id": "a-file-in-several-parts",
+    "why": "Over 90 MB a file goes in parts, several at a time. Put together they are the same file.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "every-part-is-the-first"
+    },
+    "sizes": {
+      "film.mov": 120000000
+    },
+    "faults": [
+      {
+        "call": "part",
+        "nth": 2,
+        "do": "drop_answer"
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "film.mov",
+      "to": "mp4",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 40000,
+      "sent": [120000000]
+    }
+  },
+  {
+    "id": "a-file-arrives-whole",
+    "why": "What the job read is as long as what lies on the disk.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "the-last-byte-is-not-sent"
+    },
+    "short": true,
+    "sizes": {
+      "scan.docx": 300000
+    },
+    "run": {
+      "tool": "convert",
+      "file": "scan.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000,
+      "sent": [300000]
+    }
+  },
+  {
+    "id": "an-empty-file",
+    "why": "It is refused, and says so.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "an-empty-file-is-filled"
+    },
+    "sizes": {
+      "empty.docx": 0
+    },
+    "run": {
+      "tool": "convert",
+      "file": "empty.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "jobs_paid": 0,
+      "saved": "nothing",
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "a-file-that-is-not-there",
+    "why": "A slip in a path is told at once, without a call.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "a-missing-file-is-empty"
+    },
+    "files": {
+      "missing.docx": null
+    },
+    "run": {
+      "tool": "convert",
+      "file": "missing.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "says": ["missing\\.docx"],
+      "starts": 0,
+      "saved": "nothing",
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "a-folder-that-is-not-there",
+    "why": "It is made.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "2026/december/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "several-files-come-as-a-zip",
+    "why": "Several results in one ZIP.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-zip-is-saved"
+    },
+    "files": {
+      "book.pdf": "3-pages"
+    },
+    "run": {
+      "tool": "convert",
+      "file": "book.pdf",
+      "to": "png",
+      "save_to": "out/pages.zip"
+    },
+    "expect": {
+      "ends": "ok",
+      "jobs_paid": 1,
+      "saved": "zip",
+      "files": ["out/pages.zip"],
+      "within_ms": 15000,
+      "but": {
+        "action": {
+          "files": ["out/pages.zip/book.zip"]
+        }
+      }
+    }
+  },
+  {
+    "id": "a-zip-is-no-picture",
+    "why": "Under the name page.png nobody could open it.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "files": {
+      "book.pdf": "3-pages"
+    },
+    "run": {
+      "tool": "convert",
+      "file": "book.pdf",
+      "to": "png",
+      "save_to": "page.png"
+    },
+    "expect": {
+      "ends": "error",
+      "saved": "nothing",
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "several-files-one-by-one",
+    "why": "Each result on its own.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "needs": ["steps"],
+    "files": {
+      "book.pdf": "3-pages"
+    },
+    "run": {
+      "tool": "convert",
+      "file": "book.pdf",
+      "to": "png",
+      "save_to": "out/",
+      "do": ["run", "outputs"]
+    },
+    "expect": {
+      "ends": "ok",
+      "jobs_paid": 1,
+      "saved": "whole",
+      "files": ["out/book-1.png", "out/book-2.png", "out/book-3.png"],
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "a-file-sent-once-for-two-jobs",
+    "why": "An uploaded file is named by its id.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "an-object-is-no-file"
+    },
+    "needs": ["steps"],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/",
+      "do": ["upload", "run", "save"]
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000,
+      "calls": {
+        "upload": 1
+      }
+    }
+  },
+  {
+    "id": "results-that-differ-only-in-case",
+    "why": "On macOS and Windows a.pdf and A.pdf are one file. It is said before anything is paid.",
+    "failed": {
+      "client": "cli",
+      "version": "1.1.2",
+      "break": "equal-names-are-no-slip"
+    },
+    "only": ["cli", "action"],
+    "files": {
+      "a.docx": "",
+      "sub/A.docx": ""
+    },
+    "run": {
+      "args": ["convert", "a.docx", "sub/A.docx", "--to", "pdf", "--out", "out/", "--json"],
+      "inputs": {
+        "files": "a.docx\nsub/A.docx",
+        "to": "pdf",
+        "output-dir": "out"
+      }
+    },
+    "expect": {
+      "ends": "error",
+      "jobs": 0,
+      "saved": "nothing",
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "a-result-never-replaces-a-source",
+    "why": "With --overwrite and the same format the picture itself would be gone.",
+    "failed": {
+      "client": "cli",
+      "version": "1.1.2",
+      "break": "a-source-is-a-free-place"
+    },
+    "only": ["cli"],
+    "files": {
+      "photo.jpg": "",
+      "sub/photo.jpg": ""
+    },
+    "run": {
+      "args": ["run", "compress-image", "photo.jpg", "sub/photo.jpg", "--overwrite", "--json"]
+    },
+    "expect": {
+      "ends": "ok",
+      "jobs_paid": 2,
+      "sources": "unchanged",
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "a-workflow-never-replaces-a-source",
+    "why": "The same in the Action, with the folder of the sources as the output.",
+    "failed": {
+      "client": "action",
+      "version": "v1",
+      "break": "a-source-is-a-free-place-in-a-workflow"
+    },
+    "only": ["action"],
+    "files": {
+      "photo.jpg": ""
+    },
+    "run": {
+      "inputs": {
+        "tool": "compress-image",
+        "files": "photo.jpg",
+        "output-dir": "."
+      }
+    },
+    "expect": {
+      "sources": "unchanged",
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "odd-names",
+    "why": "Parentheses, spaces and a dash in front are ordinary names.",
+    "failed": {
+      "client": "cli",
+      "version": "1.1.2",
+      "break": "a-dash-is-always-a-flag"
+    },
+    "only": ["cli"],
+    "files": {
+      "in (1)/a b.docx": "",
+      "-draft.docx": ""
+    },
+    "run": {
+      "args": ["convert", "--to", "pdf", "--out", "out/", "--json", "--", "in (1)/a b.docx", "-draft.docx"]
+    },
+    "expect": {
+      "ends": "ok",
+      "jobs_paid": 2,
+      "saved": "whole",
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "a-folder-name-with-one-file-in-it",
+    "why": "--out small is a folder for one file as well as for two.",
+    "failed": {
+      "client": "cli",
+      "version": "1.1.2",
+      "break": "a-new-folder-is-a-file"
+    },
+    "only": ["cli"],
+    "files": {
+      "docs/a.docx": ""
+    },
+    "run": {
+      "args": ["convert", "docs/*.docx", "--to", "pdf", "--out", "build", "--json"]
+    },
+    "expect": {
+      "ends": "ok",
+      "files": ["build/a.pdf"],
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "every-flag-of-the-command",
+    "why": "Options by name, from the environment, as JSON, and a file for another field.",
+    "failed": {
+      "client": "cli",
+      "version": "1.1.2",
+      "break": "from-is-not-heard"
+    },
+    "only": ["cli"],
+    "files": {
+      "scan.bin": "",
+      "film.mp4": "",
+      "film.srt": ""
+    },
+    "env": {
+      "PDF_PASSWORD": "open sesame"
+    },
+    "run": {
+      "args": [
+        "convert",
+        "scan.bin",
+        "-f",
+        "docx",
+        "-t",
+        "pdf",
+        "-O",
+        "file_name=Letter",
+        "-o",
+        "out/",
+        "-c",
+        "2",
+        "--json",
+        "--max-wait",
+        "60"
+      ]
+    },
+    "then": [
+      {
+        "run": {
+          "args": [
+            "run",
+            "protect-pdf",
+            "https://novitora.com/samples/a.pdf",
+            "--option-env",
+            "open_password=PDF_PASSWORD",
+            "--out",
+            "locked/",
+            "--json"
+          ]
+        }
+      },
+      {
+        "run": {
+          "args": [
+            "run",
+            "compress-image",
+            "https://novitora.com/samples/photo.jpg",
+            "--options",
+            "-",
+            "--out",
+            "small/",
+            "--json"
+          ],
+          "stdin": "{\"quality\": 60}"
+        }
+      },
+      {
+        "run": {
+          "args": ["run", "add-subtitles", "film.mp4", "--file", "subtitles=film.srt", "--out", "film/", "--json"]
+        }
+      }
+    ],
+    "expect": {
+      "ends": "ok",
+      "jobs_paid": 4,
+      "asks": {
+        "from_format": "docx",
+        "to": "pdf",
+        "file_name": "Letter",
+        "open_password": "open sesame",
+        "quality": 60
+      },
+      "never_says": ["open sesame"],
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "one-job-for-several-files",
+    "why": "--together makes one PDF of many pictures, --each saves every file of a job on its own.",
+    "failed": {
+      "client": "cli",
+      "version": "1.1.2",
+      "break": "together-is-not-heard"
+    },
+    "only": ["cli"],
+    "files": {
+      "a.png": "",
+      "b.png": "",
+      "book.pdf": "3-pages"
+    },
+    "run": {
+      "args": ["convert", "a.png", "b.png", "--to", "pdf", "--together", "--out", "album.pdf", "--json"]
+    },
+    "then": [
+      {
+        "run": {
+          "args": ["run", "split-pdf", "book.pdf", "--option", "every=1", "--each", "--out", "pages/", "--json"]
+        }
+      }
+    ],
+    "expect": {
+      "ends": "ok",
+      "starts": 2,
+      "jobs_paid": 2,
+      "saved": "whole",
+      "files": ["album.pdf", "pages/book-1.pdf", "pages/book-2.pdf", "pages/book-3.pdf"],
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "start-now-and-fetch-later",
+    "why": "--no-wait prints the id, and `jobs wait` saves the result.",
+    "failed": {
+      "client": "cli",
+      "version": "1.1.2",
+      "break": "no-wait-is-not-heard"
+    },
+    "only": ["cli"],
+    "run": {
+      "args": ["convert", "invoice.docx", "--to", "pdf", "--no-wait"]
+    },
+    "files": {
+      "invoice.docx": ""
+    },
+    "then": [
+      {
+        "run": {
+          "args": ["jobs", "list", "--status", "succeeded", "--limit", "5"]
+        }
+      },
+      {
+        "run": {
+          "args": ["account"]
+        }
+      },
+      {
+        "run": {
+          "args": ["tools", "compress-pdf"]
+        }
+      },
+      {
+        "run": {
+          "args": ["formats", "--from", "docx"]
+        }
+      }
+    ],
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "jobs_paid": 1,
+      "saved": "nothing",
+      "first_run": {
+        "says": ["job_\\w+"]
+      },
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "every-input-of-the-action",
+    "why": "Each input reaches the API.",
+    "failed": {
+      "client": "action",
+      "version": "v1",
+      "break": "the-key-is-not-hidden"
+    },
+    "only": ["action"],
+    "files": {
+      "scan.bin": "",
+      "film.mp4": "",
+      "film.srt": "",
+      "a.png": "",
+      "b.png": "",
+      "book.pdf": "3-pages"
+    },
+    "run": {
+      "inputs": {
+        "tool": "convert",
+        "files": "scan.bin",
+        "from": "docx",
+        "to": "pdf",
+        "options": "file_name=Letter",
+        "output-dir": "out"
+      }
+    },
+    "then": [
+      {
+        "run": {
+          "inputs": {
+            "tool": "add-subtitles",
+            "files": "film.mp4",
+            "file-fields": "subtitles=film.srt",
+            "output-dir": "film"
+          }
+        }
+      },
+      {
+        "run": {
+          "inputs": {
+            "files": "a.png\nb.png",
+            "to": "pdf",
+            "together": "true",
+            "output-dir": "album"
+          }
+        }
+      },
+      {
+        "run": {
+          "inputs": {
+            "tool": "split-pdf",
+            "files": "book.pdf",
+            "options": "{\"every\": 1}",
+            "each": "true",
+            "output-dir": "pages"
+          }
+        }
+      }
+    ],
+    "expect": {
+      "ends": "ok",
+      "starts": 4,
+      "jobs_paid": 4,
+      "asks": {
+        "from_format": "docx",
+        "to": "pdf",
+        "file_name": "Letter",
+        "every": 1
+      },
+      "saved": "whole",
+      "within_ms": 20000,
+      "gives": {
+        "masked": true
+      }
+    }
+  },
+  {
+    "id": "every-other-command",
+    "why": "The commands beside convert and run, each with its flags.",
+    "failed": {
+      "client": "cli",
+      "version": "1.1.2",
+      "break": "what-is-fetched-is-not-saved"
+    },
+    "only": ["cli"],
+    "files": {
+      "invoice.docx": ""
+    },
+    "run": {
+      "args": ["convert", "invoice.docx", "--to", "pdf", "--no-wait"]
+    },
+    "then": [
+      {
+        "run": {
+          "args": ["jobs", "wait", "{job}", "--out", "got/", "--max-wait", "20"]
+        }
+      },
+      {
+        "run": {
+          "args": ["jobs", "wait", "{job}", "--each", "--overwrite", "--out", "got/"]
+        }
+      },
+      {
+        "run": {
+          "args": ["jobs", "get", "{job}"]
+        }
+      },
+      {
+        "run": {
+          "args": [
+            "jobs",
+            "list",
+            "--tool",
+            "convert",
+            "--reference",
+            "nobody",
+            "--status",
+            "succeeded",
+            "--limit",
+            "3",
+            "--json"
+          ]
+        }
+      },
+      {
+        "run": {
+          "args": ["tools", "convert", "--from", "docx", "--to", "pdf", "--json"]
+        }
+      },
+      {
+        "run": {
+          "args": ["formats", "--from", "docx", "--to", "pdf", "--json"]
+        }
+      },
+      {
+        "run": {
+          "args": ["jobs", "delete", "{job}"]
+        }
+      },
+      {
+        "run": {
+          "args": ["jobs", "get", "{job}"]
+        }
+      }
+    ],
+    "expect": {
+      "exits": [0, 0, 0, 0, 0, 0, 0, 0, 1],
+      "starts": 1,
+      "files": ["got/invoice.pdf"],
+      "calls": {
+        "delete": 1
+      },
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "every-answer-as-json",
+    "why": "A program reads the answers of the command, so each of them is JSON when it asks for that.",
+    "failed": {
+      "client": "cli",
+      "version": "1.3.0",
+      "break": "json-is-not-heard"
+    },
+    "only": ["cli"],
+    "files": {
+      "invoice.docx": ""
+    },
+    "run": {
+      "args": ["convert", "invoice.docx", "--to", "pdf", "--no-wait"]
+    },
+    "then": [
+      {
+        "run": {
+          "args": ["jobs", "wait", "{job}", "--json", "--out", "got/"]
+        }
+      },
+      {
+        "run": {
+          "args": ["jobs", "get", "{job}", "--json"]
+        }
+      },
+      {
+        "run": {
+          "args": ["jobs", "cancel", "{job}", "--json"]
+        }
+      },
+      {
+        "run": {
+          "args": ["jobs", "delete", "{job}", "--json"]
+        }
+      },
+      {
+        "run": {
+          "args": ["account", "--json"]
+        }
+      },
+      {
+        "run": {
+          "args": ["doctor", "--json"]
+        }
+      },
+      {
+        "run": {
+          "args": ["completion", "bash"]
+        }
+      }
+    ],
+    "expect": {
+      "exits": [0, 0, 0, 0, 0, 0, 0, 0],
+      "json": [1, 2, 3, 4, 5, 6],
+      "starts": 1,
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "a-job-is-stopped",
+    "why": "Whoever stops a job hears whether it has stopped.",
+    "failed": {
+      "client": "cli",
+      "version": "1.1.2",
+      "break": "the-job-goes-on"
+    },
+    "only": ["cli"],
+    "files": {
+      "invoice.docx": "slow"
+    },
+    "speed": 1,
+    "run": {
+      "args": ["convert", "invoice.docx", "--to", "pdf", "--no-wait"]
+    },
+    "then": [
+      {
+        "run": {
+          "args": ["jobs", "cancel", "{job}"]
+        }
+      }
+    ],
+    "expect": {
+      "exits": [0, 0],
+      "starts": 1,
+      "jobs_paid": 0,
+      "calls": {
+        "cancel": 1
+      },
+      "says": ["canceled"],
+      "saved": "nothing",
+      "within_ms": 15000
+    }
+  }
+]

@@ -1,0 +1,272 @@
+[
+  {
+    "id": "the-price-comes-before-the-first-upload",
+    "why": "Whoever starts a big folder sees first what it will cost at least, and --dry-run stops there.",
+    "failed": {
+      "client": "cli",
+      "version": "1.1.2"
+    },
+    "only": ["cli"],
+    "many": {
+      "in/{n}.docx": 3
+    },
+    "run": {
+      "args": ["convert", "in", "--to", "pdf", "--out", "out/", "--dry-run"]
+    },
+    "expect": {
+      "ends": "ok",
+      "exit": 0,
+      "starts": 0,
+      "jobs": 0,
+      "saved": "nothing",
+      "says": ["3 files, .* At least \\d+ credits"],
+      "gives": {
+        "saved": ["out/1.pdf", "out/2.pdf", "out/3.pdf"]
+      },
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "a-folder-killed-five-times",
+    "why": "The machine goes down again and again. Every file is there once in the end, and is paid once.",
+    "failed": {
+      "client": "cli",
+      "version": "1.1.2"
+    },
+    "only": ["cli"],
+    "many": {
+      "in/{n}.docx": 40
+    },
+    "run": {
+      "args": ["convert", "in", "--to", "pdf", "--out", "out/", "--record", "run.jsonl"]
+    },
+    "stop": {
+      "at": "start",
+      "nth": 5,
+      "after_ms": 0
+    },
+    "then": [
+      {
+        "stop": {
+          "at": "download",
+          "nth": 7,
+          "after_ms": 0
+        }
+      },
+      {
+        "stop": {
+          "at": "start",
+          "nth": 12,
+          "after_ms": 30
+        }
+      },
+      {
+        "stop": {
+          "at": "download",
+          "nth": 3,
+          "after_ms": 5
+        }
+      },
+      {
+        "stop": {
+          "at": "start",
+          "nth": 10,
+          "after_ms": 60
+        }
+      },
+      {}
+    ],
+    "expect": {
+      "ends": "ok",
+      "exit": 0,
+      "jobs": 40,
+      "jobs_paid": 40,
+      "repeat_keys": 40,
+      "within_ms": 30000
+    }
+  },
+  {
+    "id": "a-record-outlives-the-results-and-the-key",
+    "why": "The results were moved away, the key is a new one and the server has forgotten everything: only what had failed is sent again.",
+    "failed": {
+      "client": "cli",
+      "version": "1.1.2"
+    },
+    "only": ["cli"],
+    "many": {
+      "in/{n}.docx": 6
+    },
+    "files": {
+      "in/damaged.docx": "broken"
+    },
+    "run": {
+      "args": ["convert", "in", "--to", "pdf", "--out", "out/", "--record", "run.jsonl"]
+    },
+    "then": [
+      {
+        "reset": true,
+        "remove": ["out"],
+        "client": {
+          "api_key": "nvt_live_eu_spare"
+        }
+      }
+    ],
+    "expect": {
+      "ends": "error",
+      "exits": [1, 1],
+      "starts": 1,
+      "jobs": 1,
+      "jobs_paid": 0,
+      "files": ["run.jsonl"],
+      "says": ["6 files are done already in run.jsonl"],
+      "never_says": ["nvt_live_eu_spare"],
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "never-more-than-max-credits",
+    "why": "Eight jobs at the same time, and nobody knows before how long each will take.",
+    "failed": {
+      "client": "cli",
+      "version": "1.1.2"
+    },
+    "only": ["cli"],
+    "files": {
+      "in/1.png": "",
+      "in/2.png": "",
+      "in/3-170s.png": "",
+      "in/4.png": "",
+      "in/5.png": "",
+      "in/6-170s.png": "",
+      "in/7.png": "",
+      "in/8.png": "",
+      "in/9-170s.png": "",
+      "in/10.png": "",
+      "in/11.png": "",
+      "in/12-170s.png": ""
+    },
+    "speed": 200,
+    "run": {
+      "args": ["convert", "in", "--to", "jpg", "--out", "out/", "--max-credits", "7", "--concurrency", "8"]
+    },
+    "expect": {
+      "ends": "error",
+      "exit": 3,
+      "credits": [1, 7],
+      "says": ["--max-credits is reached"],
+      "saved": "whole",
+      "within_ms": 30000
+    }
+  },
+  {
+    "id": "what-is-excluded-stays-here",
+    "why": "A draft that is sent cannot be taken back, wherever the search begins.",
+    "failed": {
+      "client": "cli",
+      "version": "1.1.2"
+    },
+    "only": ["cli"],
+    "files": {
+      "in/a.docx": "",
+      "in/drafts/b.docx": "",
+      "in/Drafts/deep/c.docx": ""
+    },
+    "run": {
+      "args": [
+        "convert",
+        "in/a.docx",
+        "in/drafts/*.docx",
+        "in/Drafts/**/*.docx",
+        "--exclude",
+        "drafts",
+        "--to",
+        "pdf",
+        "--out",
+        "out/"
+      ]
+    },
+    "expect": {
+      "ends": "ok",
+      "exit": 0,
+      "starts": 1,
+      "jobs": 1,
+      "files": ["out/a.pdf"],
+      "calls": { "upload": 0, "start_upload": 0 },
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "a-limit-that-passes-does-not-end-a-folder",
+    "why": "The server says when it goes on. Nobody has to start a folder again for that.",
+    "failed": {
+      "client": "cli",
+      "version": "1.1.2"
+    },
+    "only": ["cli"],
+    "many": {
+      "in/{n}.docx": 3
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "come_back_later",
+        "seconds": 62,
+        "before": true,
+        "times": 3
+      }
+    ],
+    "run": {
+      "args": ["convert", "in", "--to", "pdf", "--out", "out/"]
+    },
+    "expect": {
+      "ends": "ok",
+      "exit": 0,
+      "jobs": 3,
+      "jobs_paid": 3,
+      "saved": "whole",
+      "says": ["It goes on by itself at"],
+      "at_least_ms": 61000,
+      "within_ms": 90000
+    }
+  },
+  {
+    "id": "a-folder-that-fills-up",
+    "why": "New files are converted once each, also those that came while the network was away.",
+    "failed": {
+      "client": "cli",
+      "version": "1.1.2"
+    },
+    "only": ["cli"],
+    "files": {
+      "in/a.docx": ""
+    },
+    "arrive": {
+      "in/b.docx": 2000
+    },
+    "faults": [
+      {
+        "call": "start",
+        "nth": 2,
+        "do": "drop_request",
+        "for_ms": 6000
+      }
+    ],
+    "run": {
+      "args": ["convert", "in", "--to", "pdf", "--out", "out/", "--watch"]
+    },
+    "stop": {
+      "at": "download",
+      "nth": 2,
+      "after_ms": 4000,
+      "signal": "SIGINT"
+    },
+    "expect": {
+      "exits": [130],
+      "jobs": 2,
+      "jobs_paid": 2,
+      "saved": "whole",
+      "files": ["out/a.pdf", "out/b.pdf"],
+      "within_ms": 60000
+    }
+  }
+]

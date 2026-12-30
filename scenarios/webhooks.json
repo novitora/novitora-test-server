@@ -1,0 +1,726 @@
+[
+  {
+    "id": "webhook-right",
+    "why": "An ordinary message.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "another-kind-of-signature"
+    },
+    "short": true,
+    "needs": ["webhooks"],
+    "run": {
+      "message": "right",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "events": [
+          {
+            "id": "evt_suite0000000000001",
+            "type": "job.succeeded"
+          }
+        ]
+      },
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-300-seconds-old",
+    "why": "The oldest that is still taken.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "one-second-too-strict"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "300-seconds-old",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "events": [
+          {
+            "id": "evt_suite0000000000001",
+            "type": "job.succeeded"
+          }
+        ]
+      },
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-301-seconds-old",
+    "why": "One second too old.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-age-is-checked"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "301-seconds-old",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "error",
+      "error": "WebhookVerificationError",
+      "is_ours": true,
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-from-last-year",
+    "why": "Somebody kept a real message and sends it again.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-age-is-checked"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "from-last-year",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "error",
+      "error": "WebhookVerificationError",
+      "is_ours": true,
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-301-seconds-ahead",
+    "why": "A time that has not come yet.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-age-is-checked"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "301-seconds-ahead",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "error",
+      "error": "WebhookVerificationError",
+      "is_ours": true,
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-changed-on-the-way",
+    "why": "The body is not what was signed.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-signature-is-checked"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "changed-on-the-way",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "error",
+      "error": "WebhookVerificationError",
+      "is_ours": true,
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-time-changed-on-the-way",
+    "why": "An old message with a new time on it.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-signature-is-checked"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "time-changed-on-the-way",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "error",
+      "error": "WebhookVerificationError",
+      "is_ours": true,
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-id-changed-on-the-way",
+    "why": "With another id the same event would count as a new one.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-signature-is-checked"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "id-changed-on-the-way",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "error",
+      "error": "WebhookVerificationError",
+      "is_ours": true,
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-wrong-secret",
+    "why": "Signed by somebody else.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-signature-is-checked"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "wrong-secret",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "error",
+      "error": "WebhookVerificationError",
+      "is_ours": true,
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-old-and-new-secret",
+    "why": "While a secret is changed, both sign.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "only-the-first-signature"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "old-and-new-secret",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "events": [
+          {
+            "id": "evt_suite0000000000001",
+            "type": "job.succeeded"
+          }
+        ]
+      },
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-only-the-old-secret",
+    "why": "The old secret is over.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-signature-is-checked"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "only-the-old-secret",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "error",
+      "error": "WebhookVerificationError",
+      "is_ours": true,
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-two-secrets-given",
+    "why": "The customer knows the new secret and the one before it.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "only-the-first-secret"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "two-secrets-given",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "events": [
+          {
+            "id": "evt_suite0000000000001",
+            "type": "job.succeeded"
+          }
+        ]
+      },
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-public-key",
+    "why": "Signed with our key pair. The customer has nothing secret.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-public-keys"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "public-key",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "events": [
+          {
+            "id": "evt_suite0000000000001",
+            "type": "job.succeeded"
+          }
+        ]
+      },
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-public-key-changed-on-the-way",
+    "why": "The body is not what was signed.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-signature-is-checked"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "public-key-changed-on-the-way",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "error",
+      "error": "WebhookVerificationError",
+      "is_ours": true,
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-for-another-customer",
+    "why": "A real message of ours, but for the webhook of somebody else.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-signature-is-checked"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "for-another-customer",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "error",
+      "error": "WebhookVerificationError",
+      "is_ours": true,
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-no-signature",
+    "why": "A message without any signature.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-signature-is-needed"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "no-signature",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "error",
+      "error": "WebhookVerificationError",
+      "is_ours": true,
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-empty-signature-of-a-kind",
+    "why": "A signature that is no signature.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-signature-is-checked"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "empty-signature-of-a-kind",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "error",
+      "error": "WebhookVerificationError",
+      "is_ours": true,
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-unknown-signature-beside-it",
+    "why": "A kind of signature that does not exist yet stands before the right one.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "only-the-first-signature"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "unknown-signature-beside-it",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "events": [
+          {
+            "id": "evt_suite0000000000001",
+            "type": "job.succeeded"
+          }
+        ]
+      },
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-unknown-kind",
+    "why": "A type of event that the package has never heard of.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "only-known-events"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "unknown-kind",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "events": [
+          {
+            "id": "evt_suite0000000000001",
+            "type": "job.paused"
+          }
+        ]
+      },
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-unknown-fields",
+    "why": "An event with fields that did not exist yet.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "only-known-events"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "unknown-fields",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "events": [
+          {
+            "id": "evt_suite0000000000001",
+            "type": "job.succeeded"
+          }
+        ]
+      },
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-letters-of-every-kind",
+    "why": "The bytes are signed, not the letters.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "letters-instead-of-bytes"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "letters-of-every-kind",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "events": [
+          {
+            "id": "evt_suite0000000000001",
+            "type": "job.succeeded"
+          }
+        ]
+      },
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-sent-twice",
+    "why": "The same event can come twice: both are real, and both have the same id.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "another-kind-of-signature"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "sent-twice",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "events": [
+          {
+            "id": "evt_suite0000000000001",
+            "type": "job.succeeded"
+          },
+          {
+            "id": "evt_suite0000000000001",
+            "type": "job.succeeded"
+          }
+        ]
+      },
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-tolerance-that-is-no-number",
+    "why": "A slip in the setup must not switch the check of the age off.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "tolerance-that-is-no-number",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "error",
+      "error": "NovitoraError",
+      "is_ours": true,
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-tolerance-without-end",
+    "why": "Nor must this one.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "tolerance-without-end",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "error",
+      "error": "NovitoraError",
+      "is_ours": true,
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-by-the-real-clock",
+    "why": "Signed now, and compared with the clock of this computer.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "a-clock-in-milliseconds"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "by-the-real-clock",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "events": [
+          {
+            "id": "evt_suite0000000000001",
+            "type": "job.succeeded"
+          }
+        ]
+      },
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "webhook-too-old-by-the-real-clock",
+    "why": "Ten minutes old by the clock of this computer.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-age-is-checked"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "too-old-by-the-real-clock",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "error",
+      "error": "WebhookVerificationError",
+      "is_ours": true,
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "events-on-this-computer",
+    "why": "Whoever builds a program hears of a job that has ended as if the API had called it.",
+    "failed": {
+      "client": "cli",
+      "version": "1.3.0",
+      "break": "an-event-goes-nowhere"
+    },
+    "only": ["cli"],
+    "files": {
+      "invoice.docx": ""
+    },
+    "faults": [
+      {
+        "call": "POST /hook",
+        "do": "status",
+        "status": 200,
+        "text": "thank you",
+        "times": 0
+      }
+    ],
+    "run": {
+      "args": ["convert", "invoice.docx", "--to", "pdf", "--no-wait"]
+    },
+    "then": [
+      {
+        "run": {
+          "args": ["jobs", "wait", "{job}", "--out", "got/"]
+        }
+      },
+      {
+        "run": {
+          "args": ["listen", "--to", "{server}/hook", "--events", "job.succeeded", "--since", "1h"]
+        },
+        "stop": {
+          "at": "/hook",
+          "signal": "SIGINT",
+          "after_ms": 300
+        }
+      }
+    ],
+    "expect": {
+      "events": {
+        "/hook": ["job.succeeded signed"]
+      },
+      "starts": 1,
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "a-sample-event",
+    "why": "A program can be tried without a job: with an event of each kind, one that comes twice, one that is late, and one it has to refuse.",
+    "failed": {
+      "client": "cli",
+      "version": "1.3.0",
+      "break": "twice-is-once"
+    },
+    "only": ["cli"],
+    "faults": [
+      {
+        "call": "POST /hook",
+        "do": "status",
+        "status": 200,
+        "text": "thank you",
+        "times": 0
+      },
+      {
+        "call": "POST /refuse",
+        "do": "status",
+        "status": 401,
+        "text": "wrong signature",
+        "times": 0
+      }
+    ],
+    "run": {
+      "args": ["trigger", "job.failed", "--to", "{server}/hook", "--code", "password_required"]
+    },
+    "then": [
+      {
+        "run": {
+          "args": ["trigger", "batch.finished", "--to", "{server}/hook", "--twice"]
+        }
+      },
+      {
+        "run": {
+          "args": ["trigger", "--to", "{server}/hook", "--late"]
+        }
+      },
+      {
+        "run": {
+          "args": ["trigger", "--to", "{server}/refuse", "--wrong-signature"]
+        }
+      }
+    ],
+    "expect": {
+      "exits": [0, 0, 0, 0],
+      "events": {
+        "/hook": [
+          "job.failed password_required signed",
+          "batch.finished signed",
+          "batch.finished signed",
+          "job.succeeded signed late"
+        ],
+        "/refuse": ["job.succeeded"]
+      },
+      "starts": 0,
+      "within_ms": 15000
+    }
+  }
+]

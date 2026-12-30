@@ -1,0 +1,377 @@
+[
+  {
+    "id": "a-result-named-like-a-way-out",
+    "why": "The name of a result comes from the server, and must not choose the folder.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "any-name-is-a-path"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "answer_at_once"
+      },
+      {
+        "call": "read",
+        "do": "change_answer",
+        "times": 0,
+        "set": {
+          "outputs.0.name": "../../evil.pdf"
+        }
+      },
+      {
+        "call": "start",
+        "do": "change_answer",
+        "times": 0,
+        "set": {
+          "outputs.0.name": "../../evil.pdf"
+        }
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "outside": "nothing",
+      "jobs_paid": 1,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "a-redirect-leads-away",
+    "why": "Whoever follows it takes the key to wherever it leads.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "redirects-are-followed"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "redirect",
+        "to": "/v1/tools/elsewhere",
+        "status": 307,
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "is_ours": true,
+      "calls_to": {
+        "/v1/tools/elsewhere": 0
+      },
+      "saved": "nothing",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "a-link-gets-no-key",
+    "why": "The link of a result works for everybody. It may lead to another server, which must not see the key.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "every-call-gets-the-key"
+    },
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000,
+      "headers": {
+        "download": {
+          "authorization": null
+        }
+      }
+    }
+  },
+  {
+    "id": "printing-the-client",
+    "why": "A client that is printed or logged does not show its key.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "needs": ["steps"],
+    "run": {
+      "do": ["print"]
+    },
+    "expect": {
+      "ends": "ok",
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "printing-an-error",
+    "why": "An error report has the key nowhere: not in the message, not in a variable on the way.",
+    "failed": {
+      "client": "python",
+      "version": "0.0.0.dev0"
+    },
+    "needs": ["steps"],
+    "faults": [
+      {
+        "call": "start",
+        "do": "status",
+        "status": 500,
+        "before": true,
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "print_error": true
+    },
+    "expect": {
+      "ends": "error",
+      "error": "ServerError",
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "a-key-with-a-line-break",
+    "why": "Copied with the line break behind it. It is mended or refused at once, and never quoted.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "the-error-shows-the-key"
+    },
+    "needs": ["steps"],
+    "run": {
+      "do": ["account"]
+    },
+    "client": {
+      "api_key": "nvt_live_eu_de\nmo"
+    },
+    "expect": {
+      "ends": "error",
+      "is_ours": true,
+      "all_calls": 0,
+      "never_says": ["nvt_live_eu_de"],
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "an-id-that-is-a-way-up",
+    "why": "`..` as an id would call another address.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "any-id-is-taken"
+    },
+    "needs": ["steps"],
+    "run": {
+      "id": "..",
+      "do": ["get"]
+    },
+    "expect": {
+      "ends": "error",
+      "is_ours": true,
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "an-empty-id",
+    "why": "An empty id would list every job.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "any-id-is-taken"
+    },
+    "needs": ["steps"],
+    "run": {
+      "id": "",
+      "do": ["get"]
+    },
+    "expect": {
+      "ends": "error",
+      "is_ours": true,
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "text-is-never-a-path",
+    "why": "The address that a visitor types must not send a file of the server.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "a-text-can-be-a-path"
+    },
+    "needs": ["steps"],
+    "files": {
+      "secret.txt": "only for us"
+    },
+    "run": {
+      "tool": "convert",
+      "to": "pdf",
+      "options": {
+        "file": "secret.txt"
+      }
+    },
+    "expect": {
+      "ends": "error",
+      "jobs": 0,
+      "all_calls": 0,
+      "within_ms": 10000
+    }
+  },
+  {
+    "id": "a-link-lies-where-the-result-goes",
+    "why": "In a folder that others can write to, a symbolic link could lead to any file of this user.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "links-are-followed-when-saving"
+    },
+    "before": {
+      "precious.txt": "not to be touched"
+    },
+    "links": {
+      "invoice.pdf": "precious.txt"
+    },
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "invoice.pdf"
+    },
+    "expect": {
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "no-link-in-the-log",
+    "why": "The link of a result needs no key, so whoever reads the log could open it.",
+    "failed": {
+      "client": "python",
+      "version": "0.0.0.dev0"
+    },
+    "needs": ["steps"],
+    "only": ["python", "asyncio"],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/",
+      "log": true
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000,
+      "never_says": ["/_files/"]
+    }
+  },
+  {
+    "id": "colours-in-a-message",
+    "why": "What the server says must not steer the terminal.",
+    "failed": {
+      "client": "cli",
+      "version": "1.1.2",
+      "break": "messages-as-they-come"
+    },
+    "only": ["cli", "action"],
+    "faults": [
+      {
+        "call": "start",
+        "do": "status",
+        "status": 422,
+        "code": "invalid_option",
+        "message": "\u001b[2J\u001b[31mgone\n::set-env name=PATH::/evil",
+        "before": true,
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "never_says": ["\u001b[2J", "\n::set-env"],
+      "starts": 1,
+      "within_ms": 10000
+    }
+  },
+  {
+    "id": "an-answer-without-an-end",
+    "why": "It is given up when its time is over, not when the memory is.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "the-limit-ends-with-the-first-byte"
+    },
+    "needs": ["a time limit"],
+    "faults": [
+      {
+        "call": "start",
+        "do": "endless",
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/",
+      "do": ["start", "wait", "save"]
+    },
+    "client": {
+      "timeout_s": 2
+    },
+    "expect": {
+      "ends": "error",
+      "is_ours": true,
+      "has": ["repeat_key"],
+      "starts": 3,
+      "within_ms": 25000
+    }
+  },
+  {
+    "id": "half-an-address",
+    "why": "A base address without its host would be the real API in some client.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "needs": ["steps"],
+    "run": {
+      "do": ["account"]
+    },
+    "client": {
+      "base_url_ends": "?x="
+    },
+    "expect": {
+      "ends": "error",
+      "is_ours": true,
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  }
+]

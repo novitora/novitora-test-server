@@ -1,0 +1,234 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Uptraff Ltd (Novitora). Licensed under the MIT License (see LICENSE).
+// The server's own promises: it is reached from this machine only, and its mistakes are the ones that were asked for.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import http from "node:http";
+import { networkInterfaces } from "node:os";
+import { join } from "node:path";
+import { after, before, beforeEach, test } from "node:test";
+
+const KEY = { authorization: "Bearer nvt_live_eu_demo" };
+let child;
+let address;
+before(async () => {
+  child = spawn(process.execPath, [join(import.meta.dirname, "..", "server", "main.mjs"), "0", "20"]);
+  address = await new Promise((ready) => {
+    child.stdout.on("data", (text) => ready(/on (\S+)\/v1 /.exec(text)[1]));
+  });
+});
+after(() => child.kill());
+beforeEach(() => fetch(`${address}/_reset`, { method: "POST" }));
+
+const fault = async (...all) => {
+  const response = await fetch(`${address}/_faults`, { method: "POST", body: JSON.stringify(all) });
+  return { status: response.status, answer: await response.json() };
+};
+const account = (more = {}) => fetch(`${address}/v1/account`, { headers: KEY, redirect: "manual", ...more });
+/** fetch() sets these headers itself, so a request with others is made by hand. */
+const raw = (path, { method = "GET", headers = {}, body } = {}) =>
+  new Promise((done, fail) => {
+    const request = http.request(address + path, { method, headers }, (response) => {
+      response.resume();
+      done(response.statusCode);
+    });
+    request.on("error", fail);
+    request.end(body);
+  });
+
+test("nobody outside of this machine reaches it", async () => {
+  const outside = Object.values(networkInterfaces())
+    .flat()
+    .find(({ internal, family }) => !internal && family === "IPv4");
+  if (!outside) return;
+  await assert.rejects(fetch(address.replace("127.0.0.1", outside.address), { signal: AbortSignal.timeout(2000) }));
+});
+
+test("a name that only points to this machine is refused, and so is a web page from elsewhere", async () => {
+  assert.equal(await raw("/v1/account", { headers: { ...KEY, host: "evil.example" } }), 403);
+  const evil = { origin: "https://evil.example" };
+  assert.equal(await raw("/_journal", { headers: evil }), 403);
+  assert.equal(await raw("/_faults", { method: "POST", headers: evil, body: "[]" }), 403);
+  // A result can be sent on to an address, so not even a test key may start something from there.
+  const body = JSON.stringify({ file: "https://novitora.com/samples/sample.jpg", to: "png" });
+  const start = { "content-type": "application/json", authorization: "Bearer nvt_test_eu_demo" };
+  assert.equal(await raw("/v1/tools/convert", { method: "POST", headers: { ...start, ...evil }, body }), 403);
+  assert.equal(await raw("/v1/tools/convert", { method: "POST", headers: start, body }), 201);
+  assert.equal(await raw("/v1/account", { headers: { origin: "null", ...KEY } }), 403);
+  assert.equal(await raw("/_journal", { headers: { "sec-fetch-site": "cross-site" } }), 403);
+  assert.equal(await raw("/_journal", { headers: { "sec-fetch-site": "same-site" } }), 200);
+  assert.equal(await raw("/_journal", { headers: { origin: "http://localhost:3000" } }), 200);
+});
+
+test("a fault happens as often as it was asked for, and then no more", async () => {
+  await fault({ call: "account", do: "status", status: 503, nth: 2, times: 2 });
+  const got = [];
+  for (let n = 0; n < 5; n++) got.push((await account()).status);
+  assert.deepEqual(got, [200, 503, 503, 200, 200]);
+});
+
+test("a redirect leads where the fault says", async () => {
+  await fault({ call: "account", do: "redirect", to: "/v1/elsewhere", status: 307 });
+  const { status, headers } = await account();
+  assert.equal(status, 307);
+  assert.equal(headers.get("location"), "/v1/elsewhere");
+});
+
+test("a changed answer changes nothing else in the server", async () => {
+  await fault({ call: "account", do: "change_answer", set: { "__proto__.text": "everywhere", name: "Other" } });
+  assert.equal((await (await account()).json()).name, "Other");
+  // A fault without a text of its own would now find that one, if it had reached what every object has in common.
+  await fault({ call: "account", do: "status", status: 500 });
+  assert.match(await (await account()).text(), /internal_error/);
+});
+
+test("a fault that nobody knows is refused, and says what there is", async () => {
+  for (const one of [
+    { do: "explode" },
+    { do: "cut", colour: 1 },
+    { call: "lunch", do: "cut" },
+    { do: "cut", nth: 0 },
+    { do: "cut", size: "chunked" },
+    { do: "slow", bytes: 0 },
+    { do: "late", ms: "100" },
+    { do: "status", times: 2, for_ms: 100 },
+    { do: "status", for_ms: 0 },
+    { call: 7, do: "cut" },
+    { do: ["cut"] },
+    { do: "status", status: 99 },
+    7,
+  ])
+    assert.equal((await fault(one)).status, 400, JSON.stringify(one));
+});
+
+test("an upload link lasts as long as we said, and a file is made of bytes", async () => {
+  const send = (path, body, type = "application/json") =>
+    fetch(`${address}${path}`, {
+      method: "POST",
+      headers: { ...KEY, "content-type": type },
+      body: JSON.stringify(body),
+    });
+  const { upload } = await (await send("/v1/files/start-upload", { name: "a.pdf", size: 4 })).json();
+  const [{ url }] = upload.parts;
+  const put = async (to) => (await fetch(to, { method: "PUT", body: "%PDF" })).status;
+  assert.equal(await put(url.replace(/-\d+\/1$/, "-1/1")), 404);
+  assert.equal(await put(url.replace(/-\d+\/1$/, "-9999999999/1")), 404);
+  assert.equal(await put(`${address}/_upload`), 404);
+  assert.equal(await put(url), 200);
+  const form = "application/x-www-form-urlencoded";
+  assert.equal((await send("/v1/files", { file: { bytes: "abc", name: "a.txt" } }, form)).status, 422);
+  assert.equal((await send("/v1/tools/convert", { file: { bytes: 1 }, to: "png" })).status, 422);
+  assert.equal((await send("/v1/batches/compress-pdf", { files: ["file_a"], reference: { a: 1 } })).status, 422);
+});
+
+test("what broke on the way stands in the journal, and a reset forgets it", async () => {
+  await fault({ call: "account", do: "drop_answer" });
+  await assert.rejects(account());
+  const { calls } = await (await fetch(`${address}/_journal`)).json();
+  assert.deepEqual(
+    calls.map(({ kind, status, ended, fault: name }) => [kind, status, ended, name]),
+    [["account", 200, "dropped", "drop_answer"]],
+  );
+  await fetch(`${address}/_reset`, { method: "POST" });
+  assert.deepEqual((await (await fetch(`${address}/_journal`)).json()).calls, []);
+  assert.equal((await account()).status, 200);
+});
+
+test("a key can be switched off, changed and ended, and a team stopped, and a reset undoes it", async () => {
+  const post = async (path) => (await fetch(address + path, { method: "POST" })).text();
+  const look = async (key) => {
+    const response = await fetch(`${address}/v1/account`, { headers: { authorization: `Bearer ${key}` } });
+    return response.status;
+  };
+  const { key } = JSON.parse(await post("/_website/make/one"));
+  assert.equal(await look(key), 200);
+  for (const [stop, start, status] of [
+    ["_website/off", "_website/on", 401],
+    ["_website/over", "_website/on", 401],
+    ["_switch/stop", "_switch/let-in", 403],
+  ]) {
+    await post(`/${stop}/${key}`);
+    assert.equal(await look(key), status, stop);
+    await post(`/${start}/${key}`);
+    assert.equal(await look(key), 200, start);
+  }
+  await post(`/_website/ends/${key}?at=${new Date(Date.now() - 1000).toISOString()}`);
+  assert.equal(await look(key), 401);
+  await post(`/_website/on/${key}`);
+  const changed = JSON.parse(await post(`/_website/change/${key}`)).key;
+  assert.deepEqual([await look(key), await look(changed)], [401, 200]);
+  await post("/_reset");
+  assert.equal(await look(changed), 401);
+  assert.equal((await account()).status, 200);
+});
+
+test("subtitles can be a file that was there before, and only what the job works on has to be a film", async () => {
+  const film = "https://novitora.com/samples/film.mp4";
+  const post = async (path, body) => {
+    const more = body instanceof FormData ? {} : { "content-type": "application/json" };
+    const response = await fetch(`${address}/v1${path}`, {
+      method: "POST",
+      headers: { ...KEY, ...more },
+      body: body instanceof FormData ? body : JSON.stringify(body),
+    });
+    return response.json();
+  };
+  const form = new FormData();
+  form.set("file", new Blob(["1\n00:00:01,000 --> 00:00:02,000\nHello\n"]), "film.srt");
+  const { id } = await post("/files", form);
+  const add = (body) => post("/tools/add-subtitles?wait=20", body);
+  const { status, inputs } = await add({ file: film, subtitles: id });
+  assert.deepEqual([status, ...inputs.map(({ label }) => label)], ["succeeded", null, "subtitles"]);
+  const { outputs } = await post("/tools/transcribe?wait=20", { file: film });
+  const made = outputs.find(({ name }) => name.endsWith(".srt"));
+  assert.equal((await add({ file: film, subtitles: made.id })).status, "succeeded");
+  for (const [body, param] of [
+    [{ file: id, subtitles: id }, "file"],
+    [{ file: film, subtitles: film }, "subtitles"],
+    [{ file: film, subtitles: outputs.find(({ name }) => name.endsWith(".txt")).id }, "subtitles"],
+  ]) {
+    const { error } = await add(body);
+    assert.deepEqual([error.code, error.param], ["unsupported_file", param]);
+  }
+});
+
+/** Starts a batch of conversions to JPG with a key of its own, waits for its end, and gives back its id or the error's code. */
+const batch = async (repeatKey, more = {}) => {
+  const response = await fetch(`${address}/v1/batches/convert?wait=20`, {
+    method: "POST",
+    headers: { ...KEY, "content-type": "application/json", "idempotency-key": repeatKey },
+    body: JSON.stringify({ files: ["https://novitora.com/samples/a.pdf"], to: "jpg", ...more }),
+  });
+  const { id, error } = await response.json();
+  return id ?? error.code;
+};
+
+test("a batch sent again with its key is the same one, and a new address hears of it too", async () => {
+  const heard = [];
+  const listener = http.createServer((request, response) => {
+    request.resume();
+    heard.push(request.url);
+    response.end();
+  });
+  await new Promise((ready) => listener.listen(0, "127.0.0.1", ready));
+  const to = (path) => ({ webhook_url: `http://127.0.0.1:${listener.address().port}/${path}` });
+  try {
+    const first = await batch("one", to("first"));
+    assert.match(first, /^batch_/);
+    assert.equal(await batch("one", to("second")), first);
+    assert.equal(await batch("one", { to: "png" }), "idempotency_key_reused");
+    assert.equal(await batch("one", { files: ["https://novitora.com/samples/b.pdf"] }), "idempotency_key_reused");
+    for (let i = 0; i < 100 && heard.length < 2; i++) await new Promise((next) => setTimeout(next, 20));
+    assert.deepEqual(heard, ["/first", "/second"]);
+  } finally {
+    listener.close();
+  }
+});
+
+test("when nothing in a batch succeeded, its key is free for another request", async () => {
+  const broken = await batch("free", { files: ["https://novitora.com/samples/broken.pdf"] });
+  const good = await batch("free");
+  assert.match(good, /^batch_/);
+  assert.notEqual(good, broken);
+  assert.equal(await batch("free"), good);
+});

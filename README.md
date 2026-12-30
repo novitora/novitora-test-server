@@ -1,0 +1,111 @@
+# Novitora test server
+
+A server that acts like the [Novitora API](https://novitora.com/docs/api) and makes mistakes on demand, and the list of
+scenarios that every Novitora package has to survive: the libraries for Node.js and Python, the command line and the
+GitHub Action.
+
+It needs no account and no key, converts nothing, and talks to nobody.
+
+## The server
+
+Node.js 24 or newer. Nothing to install.
+
+```sh
+node server/main.mjs 8080        # port; a second number makes every job so many times faster
+```
+
+It prints its address and a key that works there, and nowhere else. Point any client to it:
+
+```sh
+export NOVITORA_BASE_URL=http://127.0.0.1:8080 NOVITORA_API_KEY=nvt_live_eu_demo
+```
+
+What a file does stands in its first line: `novitora-test: broken` fails, `slow` takes a while, `3-pages` has three
+pages, `300000-bytes` gives a result of that size. An empty word is an ordinary file. The most is
+5,000 pages, and 64 MB for all results of a job.
+
+[docs/faults.md](docs/faults.md) lists the mistakes you can ask for: lost answers, broken downloads, silence, redirects,
+web pages in the place of an answer, and more.
+
+## The scenarios
+
+```sh
+node suite/prepare.mjs           # fetches the published packages into packages/
+node suite/start.mjs             # takes all five clients through every scenario
+```
+
+The second command needs Docker. It runs in a container without a network, takes about four minutes and ends with 0 when
+nothing is red but what stands in `known-red.json`.
+
+| Option                |                                                             |
+| --------------------- | ----------------------------------------------------------- |
+| `--client node,cli`   | These clients: `node`, `python`, `asyncio`, `cli`, `action` |
+| `--only lost,webhook` | The scenarios with one of these words in their name         |
+| `--not more-than-4`   | Without the scenarios with one of these words in their name |
+| `--short`             | The short list, a few seconds                               |
+| `--packages <folder>` | Other packages than those in `packages/`                    |
+| `--json`              | One line of JSON for each scenario                          |
+
+`node suite/prepare.mjs --from <folder> --to <folder>` takes packed files instead of published ones: what `npm pack` and
+`python -m build` make. The suite always tries what a customer gets, never a source folder.
+
+**One scenario in full,** with every call and every file:
+
+```sh
+node suite/start.mjs --script show.mjs --client cli --only start-answer-lost-once
+```
+
+### It never talks to the real API
+
+A driver takes a whole address, `http://127.0.0.1:<port>`, and refuses everything else. On Linux the suite refuses to run
+where a network can be reached. On macOS and Windows it refuses while one of these three names leads anywhere but to the
+computer itself, so block them first, in `/etc/hosts` or `C:\Windows\System32\drivers\etc\hosts`:
+
+```
+127.0.0.1 api.novitora.com upload.novitora.com novitorafiles.com
+::1 api.novitora.com upload.novitora.com novitorafiles.com
+```
+
+Then start `node suite/run.mjs`, which takes the same options.
+
+### What a scenario looks like
+
+```json
+{
+  "id": "start-answer-lost-once",
+  "why": "The job runs and is paid, but its answer never arrives. The next try must not pay again.",
+  "failed": { "client": "node", "version": "1.7.0", "break": "no-repeat-key" },
+  "faults": [{ "call": "start", "do": "drop_answer" }],
+  "run": { "tool": "convert", "file": "invoice.docx", "to": "pdf", "save_to": "out/" },
+  "expect": { "ends": "ok", "starts": 2, "repeat_keys": 1, "jobs_paid": 1, "saved": "whole", "within_ms": 20000 }
+}
+```
+
+They stand in `scenarios/`, in seven groups: money, time, files, attacks, webhooks, growing (what is newer than the
+package) and folders (thousands of files at once). `needs` names what a client has to be able to do; `drivers/cannot.json` says which client cannot, and why.
+
+**Every scenario was red once.** `failed` says with which version. `0.0.0-development` and `0.0.0.dev0` were builds before a
+release, in which the fault was still there. With `break` it was a published package in which one rule was broken on
+purpose. `breaks.json` has these breaks and the versions they are written for. That each of them is
+noticed shows in two minutes:
+
+```
+node suite/prepare.mjs --for-breaks
+node suite/start.mjs --script breaks.mjs
+```
+
+### A client of your own
+
+A driver reads one scenario as one line of JSON, does what its `run` says, and writes one line of JSON back.
+`drivers/node.mjs` is the shortest way to see how. It belongs into `CLIENTS` in `suite/one.mjs`.
+
+### Webhooks
+
+`webhooks/messages.json` has signed messages for every language: real ones, changed ones, old ones, and what each of them
+has to lead to. A message whose `now` is `null` is signed at that moment by `webhooks/sign.mjs`, so that the clock of the
+computer is tried too. The secrets in it belong to nobody.
+
+## License
+
+[MIT](LICENSE) for the code in this repository. The Novitora service, its API and its name are not part of it: see
+[NOTICE](NOTICE).

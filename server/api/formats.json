@@ -1,0 +1,3639 @@
+{
+ "data": [
+  {
+   "name": "ts",
+   "content_type": "video/mp2t",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "gif",
+    "wav",
+    "webm",
+    "m4a",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "mts",
+   "content_type": "video/mp2t",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "gif",
+    "wav",
+    "webm",
+    "m4a",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "m2ts",
+   "content_type": "video/mp2t",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "gif",
+    "wav",
+    "webm",
+    "m4a",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "vob",
+   "content_type": "video/mpeg",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "gif",
+    "wav",
+    "webm",
+    "m4a",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "3g2",
+   "content_type": "video/3gpp2",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "gif",
+    "wav",
+    "webm",
+    "m4a",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "mod",
+   "content_type": "video/mpeg",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "gif",
+    "wav",
+    "webm",
+    "m4a",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "dv",
+   "content_type": "video/dv",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "gif",
+    "wav",
+    "webm",
+    "m4a",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "mxf",
+   "content_type": "application/mxf",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "gif",
+    "wav",
+    "webm",
+    "m4a",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "rm",
+   "content_type": "application/vnd.rn-realmedia",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "gif",
+    "wav",
+    "webm",
+    "m4a",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "rmvb",
+   "content_type": "application/vnd.rn-realmedia-vbr",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "gif",
+    "wav",
+    "webm",
+    "m4a",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "wtv",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "gif",
+    "wav",
+    "webm",
+    "m4a",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "dvr",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "gif",
+    "wav",
+    "webm",
+    "m4a",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "cavs",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "mp4",
+    "gif",
+    "webm"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "swf",
+   "content_type": "application/vnd.adobe.flash.movie",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "gif",
+    "wav",
+    "webm",
+    "m4a",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "ac3",
+   "content_type": "audio/ac3",
+   "converts_to": [
+    "mp3",
+    "wav",
+    "m4a",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "m4b",
+   "content_type": "audio/mp4",
+   "converts_to": [
+    "mp3",
+    "wav",
+    "m4a",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "caf",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "mp3",
+    "wav",
+    "m4a",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "au",
+   "content_type": "audio/basic",
+   "converts_to": [
+    "mp3",
+    "wav",
+    "m4a",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "aifc",
+   "content_type": "audio/x-aiff",
+   "converts_to": [
+    "mp3",
+    "wav",
+    "m4a",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "oga",
+   "content_type": "audio/ogg",
+   "converts_to": [
+    "mp3",
+    "wav",
+    "m4a",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "weba",
+   "content_type": "audio/webm",
+   "converts_to": [
+    "mp3",
+    "wav",
+    "m4a",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "voc",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "mp3",
+    "wav",
+    "m4a",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "dss",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "mp3",
+    "wav",
+    "m4a",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "aac",
+   "content_type": "audio/aac",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "wav",
+    "m4a",
+    "aiff",
+    "flac",
+    "m4r",
+    "wma",
+    "aac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "aiff",
+   "content_type": "audio/x-aiff",
+   "converts_to": [
+    "mp3",
+    "wav",
+    "m4a",
+    "aac",
+    "flac",
+    "wma",
+    "aiff"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "amr",
+   "content_type": "audio/AMR",
+   "converts_to": [
+    "mp3",
+    "wav",
+    "m4a",
+    "aac",
+    "aiff",
+    "flac",
+    "wma"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "flac",
+   "content_type": "audio/flac",
+   "converts_to": [
+    "mp3",
+    "wav",
+    "m4a",
+    "aac",
+    "aiff",
+    "wma",
+    "flac"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "m4a",
+   "content_type": "audio/mp4",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "wav",
+    "aac",
+    "aiff",
+    "flac",
+    "ogg",
+    "wma",
+    "m4a"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "mp3",
+   "content_type": "audio/mpeg",
+   "converts_to": [
+    "wav",
+    "m4a",
+    "aac",
+    "aiff",
+    "flac",
+    "ogg",
+    "wma",
+    "mp3"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "ogg",
+   "content_type": "audio/ogg",
+   "converts_to": [
+    "mp3",
+    "wav",
+    "m4a",
+    "aac",
+    "aiff",
+    "flac",
+    "wma",
+    "ogg"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "opus",
+   "content_type": "audio/ogg",
+   "converts_to": [
+    "mp3",
+    "wav",
+    "m4a",
+    "aac",
+    "aiff",
+    "flac",
+    "wma"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "wav",
+   "content_type": "audio/x-wav",
+   "converts_to": [
+    "mp3",
+    "m4a",
+    "aac",
+    "aiff",
+    "flac",
+    "ogg",
+    "wma",
+    "wav"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "wma",
+   "content_type": "audio/x-ms-wma",
+   "converts_to": [
+    "mp3",
+    "wav",
+    "m4a",
+    "aac",
+    "aiff",
+    "flac",
+    "wma"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "mp4",
+   "content_type": "video/mp4",
+   "converts_to": [
+    "mp3",
+    "webp",
+    "gif",
+    "wav",
+    "mov",
+    "webm",
+    "m4a",
+    "aac",
+    "aiff",
+    "avi",
+    "flac",
+    "flv",
+    "mkv",
+    "mpg",
+    "ogg",
+    "wma",
+    "wmv",
+    "mp4"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "mov",
+   "content_type": "video/quicktime",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "webp",
+    "gif",
+    "wav",
+    "webm",
+    "m4a",
+    "aac",
+    "aiff",
+    "avi",
+    "flac",
+    "flv",
+    "mkv",
+    "ogg",
+    "wma",
+    "wmv",
+    "mov"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "webm",
+   "content_type": "video/webm",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "webp",
+    "gif",
+    "wav",
+    "mov",
+    "m4a",
+    "aac",
+    "aiff",
+    "avi",
+    "flac",
+    "flv",
+    "mkv",
+    "wma",
+    "wmv",
+    "webm"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "mkv",
+   "content_type": "video/x-matroska",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "webp",
+    "gif",
+    "wav",
+    "mov",
+    "webm",
+    "m4a",
+    "aac",
+    "aiff",
+    "avi",
+    "flac",
+    "flv",
+    "wma",
+    "wmv",
+    "mkv"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "avi",
+   "content_type": "video/x-msvideo",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "webp",
+    "gif",
+    "wav",
+    "mov",
+    "webm",
+    "m4a",
+    "aac",
+    "aiff",
+    "flac",
+    "flv",
+    "mkv",
+    "wma",
+    "wmv",
+    "avi"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "flv",
+   "content_type": "video/x-flv",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "webp",
+    "gif",
+    "wav",
+    "mov",
+    "webm",
+    "m4a",
+    "aac",
+    "aiff",
+    "avi",
+    "flac",
+    "mkv",
+    "wma",
+    "wmv"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "wmv",
+   "content_type": "video/x-ms-wmv",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "webp",
+    "gif",
+    "wav",
+    "mov",
+    "webm",
+    "m4a",
+    "aac",
+    "aiff",
+    "avi",
+    "flac",
+    "flv",
+    "mkv",
+    "wma"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "mpeg",
+   "content_type": "video/mpeg",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "webp",
+    "gif",
+    "wav",
+    "mov",
+    "webm",
+    "m4a",
+    "aac",
+    "aiff",
+    "avi",
+    "flac",
+    "flv",
+    "mkv",
+    "wma",
+    "wmv"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "mpg",
+   "content_type": "video/mpeg",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "webp",
+    "gif",
+    "wav",
+    "mov",
+    "webm",
+    "m4a",
+    "aac",
+    "aiff",
+    "avi",
+    "flac",
+    "flv",
+    "mkv",
+    "wma",
+    "wmv"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "m4v",
+   "content_type": "video/mp4",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "webp",
+    "gif",
+    "wav",
+    "mov",
+    "webm",
+    "m4a",
+    "aac",
+    "aiff",
+    "avi",
+    "flac",
+    "flv",
+    "mkv",
+    "wma",
+    "wmv"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "3gp",
+   "content_type": "video/3gpp",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "webp",
+    "gif",
+    "wav",
+    "mov",
+    "webm",
+    "m4a",
+    "aac",
+    "aiff",
+    "avi",
+    "flac",
+    "flv",
+    "mkv",
+    "wma",
+    "wmv"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "ogv",
+   "content_type": "video/ogg",
+   "converts_to": [
+    "mp4",
+    "mp3",
+    "webp",
+    "gif",
+    "wav",
+    "mov",
+    "webm",
+    "m4a",
+    "aac",
+    "aiff",
+    "avi",
+    "flac",
+    "flv",
+    "mkv",
+    "wma",
+    "wmv"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "gif",
+   "content_type": "image/gif",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "mp4",
+    "webp",
+    "txt",
+    "svg",
+    "mov",
+    "webm",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "apng",
+    "avi",
+    "eps",
+    "flv",
+    "mkv",
+    "ps",
+    "psd",
+    "wmv",
+    "gif"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "webp",
+   "content_type": "image/webp",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "mp4",
+    "txt",
+    "gif",
+    "svg",
+    "mov",
+    "webm",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "avi",
+    "eps",
+    "flv",
+    "jxl",
+    "mkv",
+    "ps",
+    "psd",
+    "wmv",
+    "webp"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "png",
+   "content_type": "image/png",
+   "converts_to": [
+    "pdf",
+    "docx",
+    "jpg",
+    "webp",
+    "txt",
+    "gif",
+    "svg",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "icns",
+    "jxl",
+    "ps",
+    "psd",
+    "tga",
+    "png"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "jpg",
+   "content_type": "image/jpeg",
+   "converts_to": [
+    "pdf",
+    "docx",
+    "png",
+    "pptx",
+    "webp",
+    "txt",
+    "gif",
+    "svg",
+    "heic",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "ai",
+    "dwg",
+    "dxf",
+    "eps",
+    "jxl",
+    "ps",
+    "psd",
+    "jpg"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "jxl",
+   "content_type": "image/jxl",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "eps",
+    "ps",
+    "psd"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "avif",
+   "content_type": "image/avif",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "txt",
+    "gif",
+    "tiff",
+    "bmp",
+    "ico",
+    "eps",
+    "ps",
+    "psd",
+    "avif"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "heic",
+   "content_type": "image/heic",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "txt",
+    "gif",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "eps",
+    "ps",
+    "psd",
+    "heic"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "heif",
+   "content_type": "image/heif",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "txt",
+    "gif",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "eps",
+    "ps",
+    "psd"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "svg",
+   "content_type": "image/svg+xml",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "html",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "ai",
+    "dwg",
+    "dxf",
+    "emf",
+    "eot",
+    "eps",
+    "otf",
+    "ps",
+    "psd",
+    "ttf",
+    "wmf",
+    "woff",
+    "woff2"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "jfif",
+   "content_type": "image/jpeg",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "eps",
+    "ps",
+    "psd"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "jif",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "eps",
+    "ps",
+    "psd"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "cr2",
+   "content_type": "image/x-canon-cr2",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "eps",
+    "ps",
+    "psd"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "cr3",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "eps",
+    "ps",
+    "psd"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "nef",
+   "content_type": "image/x-nikon-nef",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "eps",
+    "ps",
+    "psd"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "dng",
+   "content_type": "image/x-adobe-dng",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "eps",
+    "ps",
+    "psd"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "arw",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "eps",
+    "ps",
+    "psd"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "raw",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "eps",
+    "ps",
+    "psd"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "orf",
+   "content_type": "image/x-olympus-orf",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "eps",
+    "ps",
+    "psd"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "raf",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "eps",
+    "ps",
+    "psd"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "rw2",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "eps",
+    "ps",
+    "psd"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "pef",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "eps",
+    "ps",
+    "psd"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "crw",
+   "content_type": "image/x-canon-crw",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "eps",
+    "ps",
+    "psd"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "tga",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "eps",
+    "ps",
+    "psd"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "ppm",
+   "content_type": "image/x-portable-pixmap",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "eps",
+    "ps",
+    "psd"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "xcf",
+   "content_type": "image/x-xcf",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "eps",
+    "ps",
+    "psd"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "icns",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "jpg",
+    "png"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "tiff",
+   "content_type": "image/tiff",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "txt",
+    "gif",
+    "svg",
+    "bmp",
+    "ico",
+    "avif",
+    "eps",
+    "ps",
+    "psd",
+    "tiff"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "psd",
+   "content_type": "image/vnd.adobe.photoshop",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "svg",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "ai",
+    "eps",
+    "ps"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "bmp",
+   "content_type": "image/bmp",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "txt",
+    "gif",
+    "svg",
+    "tiff",
+    "ico",
+    "avif",
+    "eps",
+    "ps",
+    "psd",
+    "bmp"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "eps",
+   "content_type": "application/postscript",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "svg",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "ai",
+    "dwg",
+    "dxf",
+    "emf",
+    "ps",
+    "psd",
+    "wmf"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "ico",
+   "content_type": "image/x-icon",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "svg",
+    "tiff",
+    "bmp",
+    "avif",
+    "eps",
+    "ps",
+    "psd"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "jp2",
+   "content_type": "image/jp2",
+   "converts_to": [
+    "jpg",
+    "png"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "j2k",
+   "content_type": "image/j2c",
+   "converts_to": [
+    "jpg",
+    "png"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "jpf",
+   "content_type": "image/jpx",
+   "converts_to": [
+    "jpg",
+    "png"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "psb",
+   "content_type": "image/vnd.adobe.photoshop",
+   "converts_to": [
+    "jpg",
+    "png"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "pcx",
+   "content_type": "image/vnd.zbrush.pcx",
+   "converts_to": [
+    "jpg",
+    "png"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "dds",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "jpg",
+    "png",
+    "tga"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "pcd",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "jpg",
+    "png"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "3fr",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "jpg",
+    "png"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "dcr",
+   "content_type": "image/x-kodak-dcr",
+   "converts_to": [
+    "jpg",
+    "png"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "erf",
+   "content_type": "image/x-epson-erf",
+   "converts_to": [
+    "jpg",
+    "png"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "iiq",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "jpg",
+    "png"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "kdc",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "jpg",
+    "png"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "mos",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "jpg",
+    "png"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "mrw",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "jpg",
+    "png"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "docx",
+   "content_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "pptx",
+    "txt",
+    "html",
+    "md",
+    "epub",
+    "doc",
+    "odt",
+    "rtf",
+    "azw3",
+    "lrf",
+    "mobi",
+    "pdb"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "doc",
+   "content_type": "application/msword",
+   "converts_to": [
+    "pdf",
+    "docx",
+    "jpg",
+    "png",
+    "pptx",
+    "txt",
+    "html",
+    "md",
+    "epub",
+    "odt",
+    "rtf"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "xlsx",
+   "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "csv",
+    "html",
+    "md",
+    "ods",
+    "xls",
+    "xml",
+    "xps"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "xls",
+   "content_type": "application/vnd.ms-excel",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "xlsx",
+    "csv",
+    "html",
+    "md",
+    "ods",
+    "xps"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "pptx",
+   "content_type": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+   "converts_to": [
+    "pdf",
+    "docx",
+    "jpg",
+    "png",
+    "txt",
+    "html",
+    "md",
+    "eps",
+    "odp",
+    "ppsx",
+    "ppt",
+    "xps"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "ppt",
+   "content_type": "application/vnd.ms-powerpoint",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "pptx",
+    "txt",
+    "html",
+    "md",
+    "doc",
+    "eps",
+    "odp",
+    "xps"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "pdf",
+   "content_type": "application/pdf",
+   "converts_to": [
+    "docx",
+    "jpg",
+    "png",
+    "xlsx",
+    "pptx",
+    "webp",
+    "txt",
+    "gif",
+    "csv",
+    "svg",
+    "html",
+    "md",
+    "epub",
+    "doc",
+    "odt",
+    "rtf",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "azw3",
+    "dwg",
+    "dxf",
+    "eps",
+    "fb2",
+    "lit",
+    "lrf",
+    "mobi",
+    "odg",
+    "odp",
+    "pdb",
+    "pdfa",
+    "pot",
+    "ppsx",
+    "ppt",
+    "ps",
+    "psd",
+    "xls",
+    "xml"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "odp",
+   "content_type": "application/vnd.oasis.opendocument.presentation",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "pptx",
+    "txt",
+    "html",
+    "md",
+    "eps",
+    "ppt"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "ods",
+   "content_type": "application/vnd.oasis.opendocument.spreadsheet",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "xlsx",
+    "csv",
+    "html",
+    "xls"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "csv",
+   "content_type": "text/csv",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "xlsx",
+    "html",
+    "json",
+    "ods",
+    "xls",
+    "xml"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "ppsx",
+   "content_type": "application/vnd.openxmlformats-officedocument.presentationml.slideshow",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "pptx",
+    "txt",
+    "html",
+    "md",
+    "eps",
+    "odp",
+    "ppt"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "dwg",
+   "content_type": "image/vnd.dwg",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "gif",
+    "svg",
+    "tiff",
+    "bmp",
+    "dxf",
+    "eps",
+    "wmf"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "ai",
+   "content_type": "application/postscript",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "svg",
+    "tiff",
+    "bmp",
+    "ico",
+    "avif",
+    "dxf",
+    "emf",
+    "eps",
+    "ps",
+    "psd",
+    "wmf"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "svgz",
+   "content_type": "image/svg+xml",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "webp",
+    "gif",
+    "html",
+    "ico",
+    "ai",
+    "dxf",
+    "emf",
+    "eps",
+    "ps"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "json",
+   "content_type": "application/json",
+   "converts_to": [
+    "csv",
+    "toml",
+    "xml",
+    "yaml"
+   ],
+   "max_file_size": 67108864
+  },
+  {
+   "name": "yaml",
+   "content_type": "application/yaml",
+   "converts_to": [
+    "json",
+    "toml"
+   ],
+   "max_file_size": 16777216
+  },
+  {
+   "name": "toml",
+   "content_type": "application/toml",
+   "converts_to": [
+    "json",
+    "yaml"
+   ],
+   "max_file_size": 4194304
+  },
+  {
+   "name": "3ds",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "3mf",
+    "dae",
+    "fbx",
+    "glb",
+    "gltf",
+    "obj",
+    "ply",
+    "stl",
+    "x3d"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "3mf",
+   "content_type": "application/vnd.ms-3mfdocument",
+   "converts_to": [
+    "3ds",
+    "dae",
+    "fbx",
+    "glb",
+    "gltf",
+    "obj",
+    "ply",
+    "step",
+    "stl",
+    "x3d"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "amf",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "3ds",
+    "3mf",
+    "dae",
+    "fbx",
+    "glb",
+    "gltf",
+    "obj",
+    "ply",
+    "stl",
+    "x3d"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "dae",
+   "content_type": "model/vnd.collada+xml",
+   "converts_to": [
+    "3ds",
+    "3mf",
+    "fbx",
+    "glb",
+    "gltf",
+    "obj",
+    "ply",
+    "stl",
+    "x3d"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "dxf",
+   "content_type": "image/vnd.dxf",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "gif",
+    "svg",
+    "tiff",
+    "bmp",
+    "3ds",
+    "3mf",
+    "dae",
+    "dwg",
+    "eps",
+    "fbx",
+    "glb",
+    "gltf",
+    "obj",
+    "ply",
+    "stl",
+    "wmf",
+    "x3d"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "fbx",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "3ds",
+    "3mf",
+    "dae",
+    "glb",
+    "gltf",
+    "obj",
+    "ply",
+    "stl",
+    "x3d"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "glb",
+   "content_type": "model/gltf-binary",
+   "converts_to": [
+    "3ds",
+    "3mf",
+    "dae",
+    "fbx",
+    "gltf",
+    "obj",
+    "ply",
+    "stl",
+    "x3d"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "gltf",
+   "content_type": "model/gltf+json",
+   "converts_to": [
+    "3ds",
+    "3mf",
+    "dae",
+    "fbx",
+    "glb",
+    "obj",
+    "ply",
+    "stl",
+    "x3d"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "obj",
+   "content_type": "model/obj",
+   "converts_to": [
+    "3ds",
+    "3mf",
+    "dae",
+    "fbx",
+    "glb",
+    "gltf",
+    "ply",
+    "step",
+    "stl",
+    "x3d"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "off",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "3ds",
+    "3mf",
+    "dae",
+    "fbx",
+    "glb",
+    "gltf",
+    "obj",
+    "ply",
+    "stl",
+    "x3d"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "ply",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "3ds",
+    "3mf",
+    "dae",
+    "fbx",
+    "glb",
+    "gltf",
+    "obj",
+    "step",
+    "stl",
+    "x3d"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "stl",
+   "content_type": "model/stl",
+   "converts_to": [
+    "3ds",
+    "3mf",
+    "dae",
+    "fbx",
+    "glb",
+    "gltf",
+    "obj",
+    "ply",
+    "step",
+    "x3d"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "x",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "3ds",
+    "3mf",
+    "dae",
+    "fbx",
+    "glb",
+    "gltf",
+    "obj",
+    "ply",
+    "stl",
+    "x3d"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "x3d",
+   "content_type": "model/x3d+xml",
+   "converts_to": [
+    "3ds",
+    "3mf",
+    "dae",
+    "fbx",
+    "glb",
+    "gltf",
+    "obj",
+    "ply",
+    "stl"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "step",
+   "content_type": "model/step",
+   "converts_to": [
+    "glb",
+    "obj",
+    "stl"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "stp",
+   "content_type": "model/step",
+   "converts_to": [
+    "glb",
+    "obj",
+    "stl"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "plt",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "cdr",
+   "content_type": "image/x-coreldraw",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "svg",
+    "ai",
+    "dxf",
+    "emf",
+    "eps",
+    "ps",
+    "psd",
+    "wmf"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "vsd",
+   "content_type": "application/vnd.visio",
+   "converts_to": [
+    "pdf",
+    "docx",
+    "jpg",
+    "pptx"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "vsdx",
+   "content_type": "application/vnd.ms-visio.drawing.main+xml",
+   "converts_to": [
+    "pdf",
+    "docx",
+    "jpg",
+    "pptx"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "emf",
+   "content_type": "image/emf",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "svg",
+    "ai",
+    "dxf",
+    "eps",
+    "psd",
+    "wmf"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "wmf",
+   "content_type": "image/wmf",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "svg",
+    "ai",
+    "dxf",
+    "emf",
+    "eps",
+    "psd"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "azw3",
+   "content_type": "application/vnd.amazon.mobi8-ebook",
+   "converts_to": [
+    "pdf",
+    "txt",
+    "epub",
+    "rtf",
+    "fb2",
+    "lit",
+    "lrf",
+    "mobi",
+    "oeb",
+    "pdb"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "epub",
+   "content_type": "application/epub+zip",
+   "converts_to": [
+    "pdf",
+    "docx",
+    "txt",
+    "doc",
+    "rtf",
+    "azw3",
+    "fb2",
+    "lit",
+    "lrf",
+    "mobi",
+    "oeb",
+    "pdb"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "fb2",
+   "content_type": "application/x-fictionbook+xml",
+   "converts_to": [
+    "pdf",
+    "txt",
+    "epub",
+    "rtf",
+    "azw3",
+    "lit",
+    "lrf",
+    "mobi",
+    "oeb",
+    "pdb"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "mobi",
+   "content_type": "application/x-mobipocket-ebook",
+   "converts_to": [
+    "pdf",
+    "txt",
+    "epub",
+    "rtf",
+    "azw3",
+    "fb2",
+    "lit",
+    "lrf",
+    "oeb",
+    "pdb"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "htmlz",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf",
+    "txt",
+    "epub",
+    "rtf",
+    "azw3",
+    "fb2",
+    "lrf",
+    "mobi",
+    "oeb",
+    "pdb"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "lit",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf",
+    "txt",
+    "epub",
+    "rtf",
+    "azw3",
+    "fb2",
+    "lrf",
+    "mobi",
+    "oeb",
+    "pdb"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "lrf",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf",
+    "txt",
+    "epub",
+    "rtf",
+    "azw3",
+    "fb2",
+    "mobi",
+    "oeb",
+    "pdb"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "pdb",
+   "content_type": "application/vnd.palm",
+   "converts_to": [
+    "pdf",
+    "txt",
+    "epub",
+    "rtf",
+    "azw3",
+    "fb2",
+    "lrf",
+    "mobi",
+    "oeb"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "txt",
+   "content_type": "text/plain",
+   "converts_to": [
+    "pdf",
+    "docx",
+    "jpg",
+    "png",
+    "html",
+    "md",
+    "epub",
+    "doc",
+    "odt",
+    "rtf",
+    "azw3",
+    "fb2",
+    "lrf",
+    "mobi",
+    "pdb"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "azw",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf",
+    "txt",
+    "epub",
+    "rtf",
+    "azw3",
+    "lrf",
+    "mobi",
+    "oeb",
+    "pdb"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "azw4",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf",
+    "txt",
+    "epub",
+    "rtf",
+    "azw3",
+    "lrf",
+    "mobi",
+    "oeb",
+    "pdb"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "chm",
+   "content_type": "application/vnd.ms-htmlhelp",
+   "converts_to": [
+    "pdf",
+    "txt",
+    "epub",
+    "rtf",
+    "azw3",
+    "lrf",
+    "mobi",
+    "oeb",
+    "pdb"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "prc",
+   "content_type": "application/x-mobipocket-ebook",
+   "converts_to": [
+    "pdf",
+    "txt",
+    "epub",
+    "rtf",
+    "azw3",
+    "lrf",
+    "mobi",
+    "oeb",
+    "pdb"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "pml",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf",
+    "txt",
+    "epub",
+    "rtf",
+    "azw3",
+    "lrf",
+    "mobi",
+    "oeb",
+    "pdb"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "rb",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf",
+    "txt",
+    "epub",
+    "rtf",
+    "azw3",
+    "lrf",
+    "mobi",
+    "oeb",
+    "pdb"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "snb",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf",
+    "txt",
+    "epub",
+    "rtf",
+    "azw3",
+    "lrf",
+    "mobi",
+    "oeb",
+    "pdb"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "tcr",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf",
+    "txt",
+    "epub",
+    "rtf",
+    "azw3",
+    "lrf",
+    "mobi",
+    "oeb",
+    "pdb"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "txtz",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf",
+    "txt",
+    "epub",
+    "rtf",
+    "azw3",
+    "lrf",
+    "mobi",
+    "oeb",
+    "pdb"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "cbr",
+   "content_type": "application/vnd.comicbook-rar",
+   "converts_to": [
+    "pdf",
+    "txt",
+    "epub",
+    "rtf",
+    "azw3",
+    "lrf",
+    "mobi",
+    "oeb",
+    "pdb"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "cbz",
+   "content_type": "application/vnd.comicbook+zip",
+   "converts_to": [
+    "pdf",
+    "txt",
+    "epub",
+    "rtf",
+    "azw3",
+    "lrf",
+    "mobi",
+    "oeb",
+    "pdb"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "cbc",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf",
+    "txt",
+    "epub",
+    "rtf",
+    "azw3",
+    "lrf",
+    "mobi",
+    "oeb",
+    "pdb"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "html",
+   "content_type": "text/html",
+   "converts_to": [
+    "pdf",
+    "docx",
+    "jpg",
+    "png",
+    "txt",
+    "md",
+    "epub",
+    "doc",
+    "odt",
+    "rtf",
+    "azw3",
+    "lrf",
+    "mobi",
+    "pdb"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "odt",
+   "content_type": "application/vnd.oasis.opendocument.text",
+   "converts_to": [
+    "pdf",
+    "docx",
+    "jpg",
+    "png",
+    "txt",
+    "html",
+    "md",
+    "epub",
+    "doc",
+    "rtf",
+    "azw3",
+    "lrf",
+    "mobi",
+    "pdb"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "rtf",
+   "content_type": "application/rtf",
+   "converts_to": [
+    "pdf",
+    "docx",
+    "jpg",
+    "png",
+    "txt",
+    "html",
+    "md",
+    "epub",
+    "doc",
+    "odt",
+    "azw3",
+    "lrf",
+    "mobi",
+    "pdb"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "pages",
+   "content_type": "application/vnd.apple.pages",
+   "converts_to": [
+    "pdf",
+    "docx",
+    "jpg",
+    "png",
+    "txt",
+    "epub",
+    "doc"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "eot",
+   "content_type": "application/vnd.ms-fontobject",
+   "converts_to": [
+    "otf",
+    "ttf",
+    "woff",
+    "woff2"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "otf",
+   "content_type": "font/otf",
+   "converts_to": [
+    "png",
+    "svg",
+    "eot",
+    "ttf",
+    "woff",
+    "woff2"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "ttf",
+   "content_type": "font/ttf",
+   "converts_to": [
+    "png",
+    "svg",
+    "eot",
+    "otf",
+    "woff",
+    "woff2"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "woff",
+   "content_type": "font/woff",
+   "converts_to": [
+    "png",
+    "svg",
+    "eot",
+    "otf",
+    "ttf",
+    "woff2"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "woff2",
+   "content_type": "font/woff2",
+   "converts_to": [
+    "png",
+    "svg",
+    "eot",
+    "otf",
+    "ttf",
+    "woff"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "7z",
+   "content_type": "application/x-7z-compressed",
+   "converts_to": [
+    "jar",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "gz",
+   "content_type": "application/gzip",
+   "converts_to": [
+    "7z",
+    "jar",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "jar",
+   "content_type": "application/java-archive",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "rar",
+   "content_type": "application/vnd.rar",
+   "converts_to": [
+    "7z",
+    "jar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "tar",
+   "content_type": "application/x-tar",
+   "converts_to": [
+    "7z",
+    "jar",
+    "rar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "tgz",
+   "content_type": "application/gzip",
+   "converts_to": [
+    "7z",
+    "jar",
+    "rar",
+    "tar",
+    "tbz2",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "zip",
+   "content_type": "application/zip",
+   "converts_to": [
+    "pdf",
+    "7z",
+    "jar",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "iso",
+   "content_type": "application/x-iso9660-image",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "img",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "dmg",
+   "content_type": "application/x-apple-diskimage",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "cab",
+   "content_type": "application/vnd.ms-cab-compressed",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "deb",
+   "content_type": "application/vnd.debian.binary-package",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "rpm",
+   "content_type": "application/x-redhat-package-manager",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "cpio",
+   "content_type": "application/x-cpio",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "arj",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "lha",
+   "content_type": "application/x-lha",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "alz",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "arc",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "ace",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "xz",
+   "content_type": "application/x-xz",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "txz",
+   "content_type": "application/x-xz",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "lzma",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "bz2",
+   "content_type": "application/x-bzip2",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "bz",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "tbz2",
+   "content_type": "application/x-bzip2",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "tbz",
+   "content_type": "application/x-bzip2",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "lz",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "lzo",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "tzo",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "z",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "tz",
+   "content_type": "application/x-tar",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "rz",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "tar7z",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "7z",
+    "rar",
+    "tar",
+    "tbz2",
+    "tgz",
+    "zip"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "docm",
+   "content_type": "application/vnd.ms-word.document.macroEnabled.12",
+   "converts_to": [
+    "pdf",
+    "docx",
+    "jpg",
+    "png",
+    "txt",
+    "html",
+    "md",
+    "doc",
+    "odt",
+    "rtf"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "md",
+   "content_type": "text/markdown",
+   "converts_to": [
+    "pdf",
+    "html"
+   ],
+   "max_file_size": 5242880
+  },
+  {
+   "name": "tex",
+   "content_type": "text/x-tex",
+   "converts_to": [
+    "pdf",
+    "docx",
+    "txt",
+    "md"
+   ],
+   "max_file_size": 5242880
+  },
+  {
+   "name": "xml",
+   "content_type": "application/xml",
+   "converts_to": [
+    "pdf",
+    "xlsx",
+    "csv",
+    "json"
+   ],
+   "max_file_size": 33554432
+  },
+  {
+   "name": "numbers",
+   "content_type": "application/vnd.apple.numbers",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "xlsx",
+    "csv",
+    "html",
+    "doc",
+    "ppt",
+    "xls"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "pps",
+   "content_type": "application/vnd.ms-powerpoint",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "pptx",
+    "txt",
+    "html",
+    "md",
+    "eps",
+    "odp",
+    "ppt"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "wpd",
+   "content_type": "application/vnd.wordperfect",
+   "converts_to": [
+    "pdf",
+    "docx",
+    "jpg",
+    "png",
+    "txt",
+    "doc",
+    "odt",
+    "rtf"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "lwp",
+   "content_type": "application/vnd.lotus-wordpro",
+   "converts_to": [
+    "pdf",
+    "docx",
+    "jpg",
+    "png",
+    "txt",
+    "doc",
+    "odt",
+    "rtf"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "abw",
+   "content_type": "application/x-abiword",
+   "converts_to": [
+    "pdf",
+    "docx",
+    "jpg",
+    "png",
+    "txt",
+    "doc",
+    "odt",
+    "rtf"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "zabw",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf",
+    "docx",
+    "jpg",
+    "png",
+    "txt",
+    "doc",
+    "odt",
+    "rtf"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "wps",
+   "content_type": "application/vnd.ms-works",
+   "converts_to": [
+    "pdf",
+    "docx",
+    "jpg",
+    "png",
+    "txt",
+    "doc",
+    "odt",
+    "rtf"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "et",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "xlsx",
+    "csv",
+    "ods",
+    "xls"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "pub",
+   "content_type": "application/x-mspublisher",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "rst",
+   "content_type": "text/prs.fallenstein.rst",
+   "converts_to": [
+    "pdf",
+    "docx",
+    "txt",
+    "odt",
+    "rtf"
+   ],
+   "max_file_size": 5242880
+  },
+  {
+   "name": "dot",
+   "content_type": "application/msword",
+   "converts_to": [
+    "pdf",
+    "docx",
+    "jpg",
+    "png",
+    "txt",
+    "html",
+    "doc",
+    "odt",
+    "rtf"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "dotx",
+   "content_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.template",
+   "converts_to": [
+    "pdf",
+    "docx",
+    "jpg",
+    "png",
+    "txt",
+    "html",
+    "doc",
+    "odt",
+    "rtf"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "key",
+   "content_type": "application/vnd.apple.keynote",
+   "converts_to": [
+    "pdf",
+    "pptx",
+    "ppt"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "pot",
+   "content_type": "application/vnd.ms-powerpoint",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "pptx",
+    "odp",
+    "ppt",
+    "xps"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "potx",
+   "content_type": "application/vnd.openxmlformats-officedocument.presentationml.template",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "pptx",
+    "odp",
+    "ppt",
+    "xps"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "pptm",
+   "content_type": "application/vnd.ms-powerpoint.presentation.macroEnabled.12",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "pptx",
+    "txt",
+    "html",
+    "md",
+    "eps",
+    "odp",
+    "ppt",
+    "xps"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "xlsm",
+   "content_type": "application/vnd.ms-excel.sheet.macroEnabled.12",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "xlsx",
+    "csv",
+    "html",
+    "ods",
+    "xls",
+    "xps"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "odg",
+   "content_type": "application/vnd.oasis.opendocument.graphics",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png",
+    "bmp"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "dotm",
+   "content_type": "application/vnd.ms-word.template.macroEnabled.12",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "xlsb",
+   "content_type": "application/vnd.ms-excel.sheet.binary.macroEnabled.12",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "xlt",
+   "content_type": "application/vnd.ms-excel",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "xltm",
+   "content_type": "application/vnd.ms-excel.template.macroEnabled.12",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "xltx",
+   "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.template",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "potm",
+   "content_type": "application/vnd.ms-powerpoint.template.macroEnabled.12",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "fodg",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "fodp",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "fods",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "fodt",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "otg",
+   "content_type": "application/vnd.oasis.opendocument.graphics-template",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "ots",
+   "content_type": "application/vnd.oasis.opendocument.spreadsheet-template",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "ott",
+   "content_type": "application/vnd.oasis.opendocument.text-template",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "sdc",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "sdw",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "stc",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 131072000
+  },
+  {
+   "name": "std",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 131072000
+  },
+  {
+   "name": "stw",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 131072000
+  },
+  {
+   "name": "svm",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "sxc",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 131072000
+  },
+  {
+   "name": "sxd",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 131072000
+  },
+  {
+   "name": "sxi",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 131072000
+  },
+  {
+   "name": "sxw",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 131072000
+  },
+  {
+   "name": "uos",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "uot",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 157286400
+  },
+  {
+   "name": "vor",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "ps",
+   "content_type": "application/postscript",
+   "converts_to": [
+    "pdf",
+    "jpg",
+    "png"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "djvu",
+   "content_type": "image/vnd.djvu",
+   "converts_to": [
+    "pdf",
+    "epub"
+   ],
+   "max_file_size": 1073741824
+  },
+  {
+   "name": "xps",
+   "content_type": "application/vnd.ms-xpsdocument",
+   "converts_to": [
+    "pdf",
+    "docx"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "oxps",
+   "content_type": "application/oxps",
+   "converts_to": [
+    "pdf",
+    "docx"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "hwp",
+   "content_type": "application/x-hwp",
+   "converts_to": [
+    "pdf",
+    "docx"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "hwpx",
+   "content_type": "application/octet-stream",
+   "converts_to": [
+    "pdf",
+    "docx"
+   ],
+   "max_file_size": 104857600
+  },
+  {
+   "name": "eml",
+   "content_type": "message/rfc822",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 262144000
+  },
+  {
+   "name": "msg",
+   "content_type": "application/vnd.ms-outlook",
+   "converts_to": [
+    "pdf"
+   ],
+   "max_file_size": 104857600
+  }
+ ],
+ "next_cursor": null
+}

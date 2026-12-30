@@ -1,0 +1,30 @@
+{
+  "about": "What the server needs and no answer of the API says. Written by hand.",
+  "load": {
+    "heavy": ["add-subtitles", "capture-webpage", "compress-video", "edit-video", "make-speech", "ocr-pdf", "transcribe"],
+    "ai": ["colorize-image", "remove-background", "remove-image-watermark", "upscale-image"]
+  },
+  "results": {
+    "same as the file": ["add-watermark", "compress-image", "crop-image", "edit-metadata", "remove-image-watermark", "remove-metadata"],
+    "png": ["extract-pdf-images", "make-thumbnail", "remove-background"],
+    "jpg for a jpg, otherwise png": ["colorize-image", "upscale-image"],
+    "mp4": ["add-subtitles", "compress-video", "edit-video"],
+    "txt": ["transcribe"]
+  },
+  "content_types": {
+    "apng": "image/apng",
+    "m4r": "application/octet-stream",
+    "oeb": "application/oebps-package+xml",
+    "pdfa": "application/pdf",
+    "srt": "application/x-subrip"
+  },
+  "office": [
+    "doc", "docm", "docx", "dot", "dotm", "dotx", "pot", "potm", "potx", "pps", "ppsx", "ppt", "pptm", "pptx",
+    "xls", "xlsb", "xlsm", "xlsx", "xlt", "xltm", "xltx"
+  ],
+  "several_pictures_become": ["pdf", "gif"],
+  "lists_as_text": ["allow", "clear", "language", "order", "pages", "ranges"],
+  "languages": ["de", "en", "es", "fr", "id", "it", "ja", "pt", "zh"],
+  "most_seconds": { "usual": 900, "sound_and_video": 2700 },
+  "samples": ["invoice.docx", "offer.pdf", "photo.jpg"]
+}

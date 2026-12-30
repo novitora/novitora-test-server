@@ -1,0 +1,49 @@
+{
+  "node": {
+    "can_not": {
+      "pickle": "JavaScript errors do not travel between processes"
+    }
+  },
+  "python": {
+    "can_not": {
+      "stop": "a call without asyncio cannot be stopped from outside",
+      "require": "Python has one way to load a package"
+    }
+  },
+  "asyncio": {
+    "can_not": {
+      "stop": "asyncio stops a call with an error of its own",
+      "require": "Python has one way to load a package"
+    }
+  },
+  "cli": {
+    "can_not": {
+      "steps": "a command does the whole work, not a step of it",
+      "repeat keys": "the command makes its repeat keys itself",
+      "a time limit": "there is no flag for the time of one request",
+      "retries off": "there is no flag that switches the repeats off",
+      "batches": "the command starts one job for each file",
+      "webhooks": "the command checks no webhooks",
+      "stop": "Ctrl-C has scenarios of its own",
+      "require": "nobody loads the command as a library",
+      "pickle": "nobody loads the command as a library"
+    }
+  },
+  "action": {
+    "can_not": {
+      "steps": "the Action does the whole work, not a step of it",
+      "repeat keys": "the Action makes its repeat keys itself",
+      "a time limit": "there is no input for the time of one request",
+      "a longest wait": "there is no input for the longest wait",
+      "retries off": "there is no input that switches the repeats off",
+      "batches": "the Action starts one job for each file",
+      "webhooks": "the Action checks no webhooks",
+      "stop": "a workflow stops the whole step",
+      "require": "nobody loads the Action as a library",
+      "pickle": "nobody loads the Action as a library"
+    },
+    "not_these": {
+      "a-zip-is-no-picture": "output-dir is always a folder, never the name of a file"
+    }
+  }
+}

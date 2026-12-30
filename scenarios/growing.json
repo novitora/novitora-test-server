@@ -1,0 +1,422 @@
+[
+  {
+    "id": "a-tool-that-is-newer-than-the-package",
+    "why": "It works by its name.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "only-known-tools"
+    },
+    "run": {
+      "tool": "fold-pdf",
+      "file": "a.pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "a-state-that-is-newer-than-the-package",
+    "why": "A state that nobody knows means: not yet.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "only-known-states-go-on"
+    },
+    "files": {
+      "invoice.docx": "slow"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "answer_at_once"
+      },
+      {
+        "call": "start",
+        "do": "change_answer",
+        "set": {
+          "status": "warming_up"
+        }
+      },
+      {
+        "call": "read",
+        "do": "change_answer",
+        "set": {
+          "status": "resting"
+        }
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "fields-that-are-newer-than-the-package",
+    "why": "They are passed on, and nothing breaks.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "only-known-fields"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "answer_at_once"
+      },
+      {
+        "call": "start",
+        "do": "change_answer",
+        "times": 0,
+        "set": {
+          "mood": "good",
+          "deep": {
+            "a": [1, null]
+          }
+        }
+      },
+      {
+        "call": "read",
+        "do": "change_answer",
+        "times": 0,
+        "set": {
+          "mood": "good",
+          "outputs.0.colour": null
+        }
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "an-error-code-that-is-newer-than-the-package",
+    "why": "The code and the message reach the caller as they are.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "every-refusal-is-repeated"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "status",
+        "status": 422,
+        "code": "moon_too_full",
+        "message": "Wait for the new moon.",
+        "before": true,
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "error": "InvalidRequestError",
+      "code": "moon_too_full",
+      "says": ["new moon"],
+      "starts": 1,
+      "jobs": 0,
+      "saved": "nothing",
+      "within_ms": 10000
+    }
+  },
+  {
+    "id": "a-status-that-is-newer-than-the-package",
+    "why": "418 is no error that the package has a class for.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "every-refusal-is-repeated"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "status",
+        "status": 418,
+        "code": "teapot",
+        "before": true,
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "error": "APIError",
+      "code": "teapot",
+      "starts": 1,
+      "saved": "nothing",
+      "within_ms": 10000
+    }
+  },
+  {
+    "id": "a-job-fails-for-a-reason-that-is-newer",
+    "why": "The same for the reason why a job failed.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "a-failed-job-is-a-result"
+    },
+    "files": {
+      "invoice.docx": "broken"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "answer_at_once"
+      },
+      {
+        "call": "read",
+        "do": "change_answer",
+        "times": 0,
+        "set": {
+          "error.code": "moon_too_full"
+        }
+      },
+      {
+        "call": "start",
+        "do": "change_answer",
+        "times": 0,
+        "set": {
+          "error": {
+            "code": "moon_too_full",
+            "message": "Wait.",
+            "param": null,
+            "retryable": false,
+            "docs_url": null,
+            "request_id": null
+          },
+          "status": "failed"
+        }
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "error": "JobFailedError",
+      "code": "moon_too_full",
+      "has": ["job"],
+      "saved": "nothing",
+      "within_ms": 10000
+    }
+  },
+  {
+    "id": "something-is-going-to-end",
+    "why": "The API tells it in a header. Whoever runs the program sees it, and the work goes on.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "nobody-hears-of-an-end"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "change_answer",
+        "times": 0,
+        "headers": {
+          "deprecation": "@1893456000",
+          "sunset": "Tue, 01 Jan 2030 00:00:00 GMT"
+        }
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000,
+      "says": ["2030"]
+    }
+  },
+  {
+    "id": "an-address-with-v1-behind-it",
+    "why": "The docs write it that way, and it must not become /v1/v1.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "client": {
+      "base_url_ends": "/v1"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "a-link-as-the-file",
+    "why": "The API fetches it.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "a-link-is-no-file"
+    },
+    "run": {
+      "tool": "convert",
+      "file": "https://novitora.com/samples/invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "who-is-calling",
+    "why": "The API sees which package calls, its version and where it runs.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "nobody-says-who-calls"
+    },
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000,
+      "headers": {
+        "start": {
+          "user-agent": "novitora-[a-z]+/\\d+\\.\\d+\\.\\d+\\S* \\(.+\\)"
+        }
+      },
+      "but": {
+        "cli": {
+          "headers": {
+            "start": {
+              "user-agent": "novitora-cli/\\d"
+            }
+          }
+        },
+        "action": {
+          "headers": {
+            "start": {
+              "user-agent": "novitora-(convert-)?action/"
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "id": "an-error-of-the-other-copy",
+    "why": "A program can load the package twice, by import and by require. Both know the errors of both.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "needs": ["require"],
+    "files": {
+      "invoice.docx": "broken"
+    },
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "load_twice": true
+    },
+    "expect": {
+      "ends": "error",
+      "gives": {
+        "is_ours_too": true
+      },
+      "within_ms": 10000
+    }
+  },
+  {
+    "id": "an-error-goes-to-another-process",
+    "why": "A worker hands its error back to the program that started it.",
+    "failed": {
+      "client": "python",
+      "version": "0.0.0.dev0"
+    },
+    "needs": ["pickle"],
+    "files": {
+      "invoice.docx": "broken"
+    },
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "send_error": true
+    },
+    "expect": {
+      "ends": "error",
+      "error": "JobFailedError",
+      "gives": {
+        "came_back": true
+      },
+      "within_ms": 10000
+    }
+  }
+]

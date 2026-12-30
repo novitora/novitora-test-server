@@ -1,0 +1,393 @@
+{
+  "messages": [
+    {
+      "id": "right",
+      "why": "An ordinary message.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1798000000",
+        "webhook-signature": "v1,d0A3G19gALGWnXkxEAAANCNuPoRLkXfYFHHa7uC169c="
+      },
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt"
+      },
+      "now": 1798000000,
+      "expect": "accepted"
+    },
+    {
+      "id": "300-seconds-old",
+      "why": "The oldest that is still taken.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1797999700",
+        "webhook-signature": "v1,I7tfTtNS+CPiVTOdHX5FINmuBKfizuIEBC0CSpctLrk="
+      },
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt"
+      },
+      "now": 1798000000,
+      "expect": "accepted"
+    },
+    {
+      "id": "301-seconds-old",
+      "why": "One second too old.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1797999699",
+        "webhook-signature": "v1,E5vlAmHgcfsXdrkPk5AjrEtHfmtR7rFcvQ2n4S5kVfA="
+      },
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt"
+      },
+      "now": 1798000000,
+      "expect": "refused"
+    },
+    {
+      "id": "from-last-year",
+      "why": "Somebody kept a real message and sends it again.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1766464000",
+        "webhook-signature": "v1,GuMhwJtwN3tGS+3j8meBDjD0gb28AWxThrrM02AXSdo="
+      },
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt"
+      },
+      "now": 1798000000,
+      "expect": "refused"
+    },
+    {
+      "id": "301-seconds-ahead",
+      "why": "A time that has not come yet.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1798000301",
+        "webhook-signature": "v1,yB76z0JpyJi8e7yyX9J5fI6JDeEd9JVrb9zWebrJfk0="
+      },
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt"
+      },
+      "now": 1798000000,
+      "expect": "refused"
+    },
+    {
+      "id": "changed-on-the-way",
+      "why": "The body is not what was signed.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded \",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1798000000",
+        "webhook-signature": "v1,d0A3G19gALGWnXkxEAAANCNuPoRLkXfYFHHa7uC169c="
+      },
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt"
+      },
+      "now": 1798000000,
+      "expect": "refused"
+    },
+    {
+      "id": "time-changed-on-the-way",
+      "why": "An old message with a new time on it.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1798000000",
+        "webhook-signature": "v1,GuMhwJtwN3tGS+3j8meBDjD0gb28AWxThrrM02AXSdo="
+      },
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt"
+      },
+      "now": 1798000000,
+      "expect": "refused"
+    },
+    {
+      "id": "id-changed-on-the-way",
+      "why": "With another id the same event would count as a new one.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000002",
+        "webhook-timestamp": "1798000000",
+        "webhook-signature": "v1,d0A3G19gALGWnXkxEAAANCNuPoRLkXfYFHHa7uC169c="
+      },
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt"
+      },
+      "now": 1798000000,
+      "expect": "refused"
+    },
+    {
+      "id": "wrong-secret",
+      "why": "Signed by somebody else.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1798000000",
+        "webhook-signature": "v1,1C2zOaAh9FeDWyt3kBh6celIUtWpZsDMlNK43Pq2gqs="
+      },
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt"
+      },
+      "now": 1798000000,
+      "expect": "refused"
+    },
+    {
+      "id": "old-and-new-secret",
+      "why": "While a secret is changed, both sign.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1798000000",
+        "webhook-signature": "v1,nEBrjjn2WaLw0zuv0yrlD5sdkqTEgJO4kDDOb94E/1s= v1,d0A3G19gALGWnXkxEAAANCNuPoRLkXfYFHHa7uC169c="
+      },
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt"
+      },
+      "now": 1798000000,
+      "expect": "accepted"
+    },
+    {
+      "id": "only-the-old-secret",
+      "why": "The old secret is over.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1798000000",
+        "webhook-signature": "v1,nEBrjjn2WaLw0zuv0yrlD5sdkqTEgJO4kDDOb94E/1s="
+      },
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt"
+      },
+      "now": 1798000000,
+      "expect": "refused"
+    },
+    {
+      "id": "two-secrets-given",
+      "why": "The customer knows the new secret and the one before it.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1798000000",
+        "webhook-signature": "v1,nEBrjjn2WaLw0zuv0yrlD5sdkqTEgJO4kDDOb94E/1s="
+      },
+      "with": {
+        "secret": ["whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt", "whsec_dGhlIHNlY3JldCBiZWZvcmUgaXQtLS0t"]
+      },
+      "now": 1798000000,
+      "expect": "accepted"
+    },
+    {
+      "id": "public-key",
+      "why": "Signed with our key pair. The customer has nothing secret.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1798000000",
+        "webhook-signature": "v2a,gyAEmpUJgN7OVn3KHDJvrc/W+nF1/d0V8x/GEuQtTLVE5AoswC42rWNKgihFs44Rwgz7Guhi/QqvI4OW9VavDQ=="
+      },
+      "with": {
+        "public_keys": ["whpk_sYEJX/uB0U43ElB3uERfTQZORict90dcaFLHIhli0S4="],
+        "endpoint_id": "wh_ofTheSuite0000000"
+      },
+      "now": 1798000000,
+      "expect": "accepted"
+    },
+    {
+      "id": "public-key-changed-on-the-way",
+      "why": "The body is not what was signed.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"Convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1798000000",
+        "webhook-signature": "v2a,gyAEmpUJgN7OVn3KHDJvrc/W+nF1/d0V8x/GEuQtTLVE5AoswC42rWNKgihFs44Rwgz7Guhi/QqvI4OW9VavDQ=="
+      },
+      "with": {
+        "public_keys": ["whpk_sYEJX/uB0U43ElB3uERfTQZORict90dcaFLHIhli0S4="],
+        "endpoint_id": "wh_ofTheSuite0000000"
+      },
+      "now": 1798000000,
+      "expect": "refused"
+    },
+    {
+      "id": "for-another-customer",
+      "why": "A real message of ours, but for the webhook of somebody else.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1798000000",
+        "webhook-signature": "v2a,ZsRzjTobKMgIZy9qz1o4NbHTj48UNHyP0BDVTkDYjF/EOVVWnPVCsoeeIT68w5beUFBmh5A2IQDN0R6toxKsCA=="
+      },
+      "with": {
+        "public_keys": ["whpk_sYEJX/uB0U43ElB3uERfTQZORict90dcaFLHIhli0S4="],
+        "endpoint_id": "wh_ofTheSuite0000000"
+      },
+      "now": 1798000000,
+      "expect": "refused"
+    },
+    {
+      "id": "no-signature",
+      "why": "A message without any signature.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1798000000"
+      },
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt"
+      },
+      "now": 1798000000,
+      "expect": "refused"
+    },
+    {
+      "id": "empty-signature-of-a-kind",
+      "why": "A signature that is no signature.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1798000000",
+        "webhook-signature": "v1, v1,%%% v9,AAAA"
+      },
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt"
+      },
+      "now": 1798000000,
+      "expect": "refused"
+    },
+    {
+      "id": "unknown-signature-beside-it",
+      "why": "A kind of signature that does not exist yet stands before the right one.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1798000000",
+        "webhook-signature": "v9,AAAA v1,d0A3G19gALGWnXkxEAAANCNuPoRLkXfYFHHa7uC169c="
+      },
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt"
+      },
+      "now": 1798000000,
+      "expect": "accepted"
+    },
+    {
+      "id": "unknown-kind",
+      "why": "A type of event that the package has never heard of.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.paused\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1798000000",
+        "webhook-signature": "v1,Ik+1YCp4KxQ2hXigCsxGWsLUSQxRRijz8NTeUNOkfAg="
+      },
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt"
+      },
+      "now": 1798000000,
+      "expect": "accepted"
+    },
+    {
+      "id": "unknown-fields",
+      "why": "An event with fields that did not exist yet.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\",\"mood\":\"good\",\"parts\":[{\"deep\":[1,null]}]}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1798000000",
+        "webhook-signature": "v1,MsiuIdwVTlv7irdodUBO+rhsJswlJwKTGSyj0oQ14Kg="
+      },
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt"
+      },
+      "now": 1798000000,
+      "expect": "accepted"
+    },
+    {
+      "id": "letters-of-every-kind",
+      "why": "The bytes are signed, not the letters.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\",\"name\":\"Größe – 契約書 🧾.pdf\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1798000000",
+        "webhook-signature": "v1,NMx2AawO0v28ca8x4V7KfJ7pUCd5U7zI8eRJssBckAY="
+      },
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt"
+      },
+      "now": 1798000000,
+      "expect": "accepted"
+    },
+    {
+      "id": "sent-twice",
+      "why": "The same event can come twice: both are real, and both have the same id.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1798000000",
+        "webhook-signature": "v1,d0A3G19gALGWnXkxEAAANCNuPoRLkXfYFHHa7uC169c="
+      },
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt"
+      },
+      "now": 1798000000,
+      "expect": "accepted",
+      "times": 2
+    },
+    {
+      "id": "tolerance-that-is-no-number",
+      "why": "A slip in the setup must not switch the check of the age off.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1766464000",
+        "webhook-signature": "v1,GuMhwJtwN3tGS+3j8meBDjD0gb28AWxThrrM02AXSdo="
+      },
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt",
+        "tolerance": "NaN"
+      },
+      "now": 1798000000,
+      "expect": "refused"
+    },
+    {
+      "id": "tolerance-without-end",
+      "why": "Nor must this one.",
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1766464000",
+        "webhook-signature": "v1,GuMhwJtwN3tGS+3j8meBDjD0gb28AWxThrrM02AXSdo="
+      },
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt",
+        "tolerance": "Infinity"
+      },
+      "now": 1798000000,
+      "expect": "refused"
+    },
+    {
+      "id": "by-the-real-clock",
+      "why": "Signed now, and compared with the clock of this computer.",
+      "event_id": "evt_suite0000000000001",
+      "age_seconds": 0,
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt"
+      },
+      "now": null,
+      "expect": "accepted"
+    },
+    {
+      "id": "too-old-by-the-real-clock",
+      "why": "Ten minutes old by the clock of this computer.",
+      "event_id": "evt_suite0000000000001",
+      "age_seconds": 600,
+      "body": "{\"id\":\"evt_suite0000000000001\",\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt"
+      },
+      "now": null,
+      "expect": "refused"
+    }
+  ]
+}

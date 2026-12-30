@@ -1,0 +1,228 @@
+{
+ "name": "capture-webpage",
+ "title": "Save a web page",
+ "description": "A web page as PDF or picture.",
+ "accepts": [],
+ "min_files": 0,
+ "max_files": 0,
+ "returns_files": true,
+ "returns_data": true,
+ "price": {
+  "credits": 1,
+  "extra_credits": 1,
+  "unit": "run_minute",
+  "unit_size": 1
+ },
+ "max_file_size": null,
+ "max_run_seconds": 120,
+ "stage": "stable",
+ "ends_at": null,
+ "replaced_by": null,
+ "file_fields": [],
+ "needs_one_of": [],
+ "input_schema": {
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+   "url"
+  ],
+  "properties": {
+   "url": {
+    "type": "string",
+    "description": "The page, starting with `https://` or `http://`. Public pages only. The job shows it without what follows `?` or `#`.",
+    "title": "Address",
+    "format": "uri",
+    "maxLength": 2048,
+    "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://",
+    "examples": [
+     "https://example.com"
+    ]
+   },
+   "to": {
+    "type": "string",
+    "enum": [
+     "pdf",
+     "png",
+     "jpg"
+    ],
+    "description": "Format.",
+    "title": "New format",
+    "default": "pdf"
+   },
+   "full_page": {
+    "type": "boolean",
+    "description": "For a picture: the whole page down to its end. `false` shows only the first screen, 1,280 x 800.",
+    "default": true,
+    "title": "Full page"
+   },
+   "wait_seconds": {
+    "type": "integer",
+    "description": "Wait this long after the page has loaded, for what it draws late.",
+    "minimum": 0,
+    "maximum": 10,
+    "default": 0,
+    "title": "Wait seconds"
+   },
+   "page_size": {
+    "type": "string",
+    "enum": [
+     "a3",
+     "a4",
+     "a5",
+     "letter",
+     "legal",
+     "one_page"
+    ],
+    "description": "Paper of a PDF. `one_page` is a single sheet, as wide as A4 and as long as the page.",
+    "default": "a4",
+    "title": "Page size"
+   },
+   "landscape": {
+    "type": "boolean",
+    "description": "The long side of the paper goes across (PDF). Not together with `one_page`. A page that asks for it in its own print styles gets it anyway.",
+    "default": false,
+    "title": "Landscape"
+   },
+   "page_header": {
+    "type": "string",
+    "description": "Printed at the top of every page of a PDF. `{page}` becomes its number, `{pages}` how many there are. Not shown back in the job.",
+    "maxLength": 500,
+    "writeOnly": true,
+    "title": "Page header"
+   },
+   "page_footer": {
+    "type": "string",
+    "description": "The same at the bottom. Not shown back in the job.",
+    "maxLength": 500,
+    "writeOnly": true,
+    "title": "Page footer"
+   },
+   "file_name": {
+    "type": "string",
+    "title": "Name of the result",
+    "description": "A name for the result, without its ending: we put the right one on it, and a number when there are several. It never changes how the file is read (`convert` has `from_format` for that).",
+    "maxLength": 255,
+    "examples": [
+     "invoice-1042"
+    ]
+   }
+  }
+ },
+ "settings_schema": {
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+   "webhook_url": {
+    "type": "string",
+    "title": "Webhook address",
+    "description": "We call this address when the job ends, whatever way it ends, with the same `WebhookEvent` as a webhook. Any public HTTPS address, called exactly as written, in the way `webhookEvent` describes under `POST /v1/webhooks`. Signed with the secret from `GET /v1/webhook-secret`. The right `run` is enough: it tells about this one job. Once the key or sign-in that started the job is switched off, or the key was changed for a new one at once, we no longer call it, and tries that still wait end. A secret inside the address works: what stands behind the server's name never appears in our logs, in the job or in its deliveries. For a server that wants a sign-in, save a webhook with `auth` instead.",
+    "format": "uri",
+    "writeOnly": true,
+    "maxLength": 8192,
+    "examples": [
+     "https://example.com/hooks/novitora"
+    ]
+   },
+   "deliver_to": {
+    "type": "string",
+    "title": "Deliver to",
+    "description": "An upload link to your own storage. We put the result there before the job ends, so you do not have to fetch it. Amazon S3, Cloudflare R2, Google Cloud Storage, Azure Blob Storage, Google Drive and Dropbox make such links, and so can any HTTPS server that takes a `PUT`. We never need the keys of your storage. One link takes one file: what `download_url` opens, so the file, or a ZIP when there are several. Extra files (those with a `label`) stay with the job. Let the link live as long as the job may wait and run: a day is safe, and Dropbox allows 4 hours. We try three times. When it does not work, the job still succeeds, `delivery` in the job says why, and the result is here as always. The link is never shown again: not in the job, in its events or in our logs.",
+    "format": "uri",
+    "writeOnly": true,
+    "maxLength": 8192,
+    "examples": [
+     "https://acme-results.s3.eu-central-1.amazonaws.com/2027/invoice.pdf?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAIOSFODNN7EXAMPLE%2F20270122%2Feu-central-1%2Fs3%2Faws4_request&X-Amz-Date=20270122T100000Z&X-Amz-Expires=86400&X-Amz-SignedHeaders=host&X-Amz-Signature=0123456789abcdef"
+    ]
+   },
+   "deliver_headers": {
+    "type": "object",
+    "title": "Delivery headers",
+    "description": "Headers for the upload to `deliver_to`, at most 10, when the link was signed with some: exactly as you signed them. We send `Content-Type` with the type of the result; name it here when you signed another one, or when the link is of an older kind (with `Signature` and `Expires` in it) and was signed with one. Naming a type is also a promise: a ZIP of several files is then not put there, unless you named the type of a ZIP. What Azure needs we add ourselves. Never shown again.",
+    "additionalProperties": {
+     "type": "string",
+     "maxLength": 8192
+    },
+    "maxProperties": 10,
+    "writeOnly": true,
+    "examples": [
+     {
+      "x-amz-server-side-encryption": "AES256"
+     }
+    ]
+   },
+   "reference": {
+    "type": "string",
+    "title": "Your reference",
+    "description": "Your own note or number, but not a person's name. Comes back in the job, in webhooks and in lists, and you can search by it.",
+    "maxLength": 500,
+    "examples": [
+     "order-1042"
+    ]
+   },
+   "flow": {
+    "type": "string",
+    "title": "Flow",
+    "description": "Which flow or integration of yours starts it. Comes back in the job and in webhooks, so a flow that begins when a job ends can skip the jobs it started itself.",
+    "maxLength": 100,
+    "examples": [
+     "n8n:4711"
+    ]
+   },
+   "max_credits": {
+    "type": "integer",
+    "title": "Most credits",
+    "description": "Stop, free of charge, before the job costs more than this. When the tool's starting price is higher, nothing starts.",
+    "minimum": 1,
+    "maximum": 100000,
+    "format": "int64"
+   },
+   "expires_in": {
+    "type": "integer",
+    "title": "Delete after (seconds)",
+    "description": "Delete the job's files and data this many seconds after it ends. When left out: 24 hours. A result that another job still needs stays until that job has ended.",
+    "minimum": 300,
+    "maximum": 86400
+   }
+  }
+ },
+ "data_schema": {
+  "type": "object",
+  "properties": {
+   "http_status": {
+    "type": "integer",
+    "description": "What the page's server answered, after redirects. An answer of 400 or more fails the job, free, with `file_unreachable` (`file_access_denied` for 401 and 403), so you never get a picture of an error page."
+   },
+   "final_url": {
+    "type": "string",
+    "description": "The address the page came from, after redirects. Without what follows `?` or `#`."
+   }
+  },
+  "required": [
+   "http_status",
+   "final_url"
+  ]
+ },
+ "error_codes": [
+  "file_unreachable",
+  "file_access_denied",
+  "content_refused",
+  "result_too_large",
+  "max_credits_reached",
+  "insufficient_credits",
+  "spending_cap_reached",
+  "pass_used_up",
+  "waited_too_long",
+  "no_longer_offered",
+  "access_ended",
+  "time_limit_reached",
+  "job_canceled",
+  "internal_error"
+ ],
+ "notes": [
+  "The page is opened 1,280 pixels wide and gets 30 seconds. A PDF keeps the backgrounds. A picture is at most 65,000 pixels high; what is below that is missing, with the warning `left_out`.",
+  "We come as a new visitor, without a sign-in. A cookie banner that the page shows is in the result.",
+  "We do what a site's `robots.txt` says, and open one website at most 10 times a minute and 60 times an hour, for all our customers together. Further jobs wait for their turn.",
+  "Runs on machines we rent. Should our limit for them run out late in a month, new starts answer 503 `temporarily_unavailable` until the month ends, and nothing is charged."
+ ],
+ "docs_url": "https://novitora.com/docs/api/tools/capture-webpage"
+}

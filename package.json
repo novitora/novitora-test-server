@@ -1,0 +1,29 @@
+{
+  "name": "novitora-test-server",
+  "version": "0.0.0-development",
+  "private": true,
+  "description": "A server that acts like the Novitora API and makes mistakes on demand, and the scenarios that every Novitora package has to survive.",
+  "homepage": "https://novitora.com/docs/api",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/novitora/novitora-test-server.git"
+  },
+  "license": "MIT",
+  "author": "Uptraff Ltd <api@novitora.com>",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "server": "node server/main.mjs",
+    "lint": "biome check .",
+    "test": "node --test tests/*.test.mjs",
+    "prepare-packages": "node suite/prepare.mjs",
+    "suite": "node suite/start.mjs",
+    "options": "node suite/start.mjs --script options.mjs",
+    "breaks": "node suite/start.mjs --script breaks.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10"
+  }
+}

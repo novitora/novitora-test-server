@@ -1,0 +1,905 @@
+[
+  {
+    "id": "start-answer-lost-once",
+    "why": "The job runs and is paid. A second start would be paid again.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-repeat-key"
+    },
+    "short": true,
+    "faults": [
+      {
+        "call": "start",
+        "do": "drop_answer"
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 2,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "start-answer-lost-every-time",
+    "why": "The job may run and nobody hears of it. The error has to carry the repeat key, or going on costs twice.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "drop_answer",
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "error": "APIConnectionError",
+      "is_ours": true,
+      "has": ["repeat_key"],
+      "starts": 3,
+      "repeat_keys": 1,
+      "jobs": 1,
+      "saved": "nothing",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "go-on-after-every-answer-was-lost",
+    "why": "The guide says: make the same call again with the key of the error.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "needs": ["steps"],
+    "faults": [
+      {
+        "call": "start",
+        "do": "drop_answer",
+        "times": 3
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/",
+      "go_on": true
+    },
+    "expect": {
+      "ends": "error",
+      "went_on": "ok",
+      "starts": 4,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 25000
+    }
+  },
+  {
+    "id": "go-on-after-the-download-broke",
+    "why": "The job is done and paid, only its result did not come. The error has to lead to this job, or going on pays for a second one.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0"
+    },
+    "needs": ["steps"],
+    "faults": [
+      {
+        "call": "download",
+        "do": "expired_link"
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/",
+      "go_on": true
+    },
+    "expect": {
+      "ends": "error",
+      "went_on": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 25000
+    }
+  },
+  {
+    "id": "go-on-after-the-download-of-a-batch-broke",
+    "why": "The same for all the jobs of a batch at once.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0"
+    },
+    "needs": ["batches"],
+    "faults": [
+      {
+        "call": "download",
+        "do": "expired_link"
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "do": ["batch", "save"],
+      "jobs": [
+        {
+          "file": "invoice.docx",
+          "to": "pdf"
+        },
+        {
+          "file": "letter.docx",
+          "to": "pdf"
+        }
+      ],
+      "save_to": "out.zip",
+      "go_on": true
+    },
+    "expect": {
+      "ends": "error",
+      "went_on": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 2,
+      "within_ms": 25000,
+      "has": ["batch"],
+      "saved": "zip"
+    }
+  },
+  {
+    "id": "start-ends-in-500-after-the-work-began",
+    "why": "A 500 does not say that nothing was done.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-repeat-key"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "status",
+        "status": 500
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 2,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "start-is-busy-twice",
+    "why": "425 and 503 say that nothing was done, so the call comes again.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "status",
+        "status": 425,
+        "code": "too_early",
+        "before": true
+      },
+      {
+        "call": "start",
+        "do": "status",
+        "nth": 2,
+        "status": 503,
+        "code": "temporarily_unavailable",
+        "before": true
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 3,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "start-fails-at-the-gateway",
+    "why": "502 and 524 come from in front of the API, which may have started the job.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "status",
+        "status": 502,
+        "text": "<html>Bad gateway</html>",
+        "headers": {
+          "content-type": "text/html"
+        }
+      },
+      {
+        "call": "start",
+        "do": "status",
+        "nth": 2,
+        "status": 524,
+        "text": "error code: 524",
+        "headers": {
+          "content-type": "text/plain"
+        }
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 3,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "start-ends-in-408-and-520",
+    "why": "These two are as unclear as a lost answer, and the repeat key makes them safe.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "status",
+        "status": 408
+      },
+      {
+        "call": "start",
+        "do": "status",
+        "nth": 2,
+        "status": 520,
+        "text": "error code: 520"
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 3,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "repeats-switched-off",
+    "why": "Whoever switches the repeats off sends everything once.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "needs": ["retries off"],
+    "faults": [
+      {
+        "call": "start",
+        "do": "drop_answer"
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "client": {
+      "retries": false
+    },
+    "expect": {
+      "ends": "error",
+      "error": "APIConnectionError",
+      "has": ["repeat_key"],
+      "starts": 1,
+      "jobs": 1,
+      "saved": "nothing",
+      "within_ms": 10000
+    }
+  },
+  {
+    "id": "no-credits",
+    "why": "Asking again brings no credits. Nothing is repeated, and the message says what is wrong.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "every-refusal-is-repeated"
+    },
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "client": {
+      "api_key": "nvt_live_eu_broke"
+    },
+    "expect": {
+      "ends": "error",
+      "exit": 3,
+      "error": "PaymentRequiredError",
+      "code": "insufficient_credits",
+      "has": ["request_id"],
+      "starts": 1,
+      "jobs": 0,
+      "saved": "nothing",
+      "within_ms": 10000
+    }
+  },
+  {
+    "id": "wrong-key",
+    "why": "The same with a key that does not work.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "every-refusal-is-repeated"
+    },
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "client": {
+      "api_key": "nvt_live_eu_nobody"
+    },
+    "expect": {
+      "ends": "error",
+      "error": "AuthenticationError",
+      "code": "invalid_credentials",
+      "starts": 1,
+      "jobs": 0,
+      "saved": "nothing",
+      "within_ms": 10000,
+      "never_says": ["nvt_live_eu_nobody"],
+      "but": {
+        "cli": {
+          "exit": 3
+        }
+      }
+    }
+  },
+  {
+    "id": "job-fails",
+    "why": "A job that fails costs nothing, is not started again, and says why.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "a-failed-job-is-a-result"
+    },
+    "short": true,
+    "files": {
+      "invoice.docx": "broken"
+    },
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "error": "JobFailedError",
+      "code": "file_damaged",
+      "has": ["job"],
+      "starts": 1,
+      "jobs": 1,
+      "jobs_paid": 0,
+      "saved": "nothing",
+      "within_ms": 10000,
+      "but": {
+        "cli": {
+          "exit": 1
+        }
+      }
+    }
+  },
+  {
+    "id": "same-work-twice",
+    "why": "A program that is started again after it was done does not pay again.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-repeat-key"
+    },
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/",
+      "repeat_key": "order-1042"
+    },
+    "then": [{}],
+    "expect": {
+      "ends": "ok",
+      "repeat_keys": 1,
+      "jobs": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "killed-while-waiting",
+    "why": "The machine goes down while the job runs. The next run picks the job up.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-repeat-key"
+    },
+    "files": {
+      "invoice.docx": "slow"
+    },
+    "speed": 10,
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/",
+      "repeat_key": "order-1042"
+    },
+    "stop": {
+      "at": "read"
+    },
+    "then": [{}],
+    "expect": {
+      "ends": "ok",
+      "repeat_keys": 1,
+      "jobs": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000,
+      "first_run": {
+        "ends": "crash"
+      }
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "answer_at_once"
+      }
+    ]
+  },
+  {
+    "id": "killed-while-saving",
+    "why": "The machine goes down in the middle of a download. No half file stands under the name of the result.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-repeat-key"
+    },
+    "files": {
+      "invoice.docx": "300000-bytes"
+    },
+    "faults": [
+      {
+        "call": "download",
+        "do": "slow",
+        "bytes": 1000,
+        "every_ms": 50
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/",
+      "repeat_key": "order-1042"
+    },
+    "stop": {
+      "at": "download",
+      "after_ms": 1000
+    },
+    "then": [{}],
+    "expect": {
+      "ends": "ok",
+      "jobs": 1,
+      "jobs_paid": 1,
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "queue-hands-out-the-same-work-twice",
+    "why": "Two workers get the same message in the same moment.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-repeat-key"
+    },
+    "needs": ["repeat keys"],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/",
+      "repeat_key": "message-7",
+      "do": ["run_twice", "save"]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "same_job": true
+      },
+      "starts": 2,
+      "repeat_keys": 1,
+      "jobs": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "the-same-key-for-other-work",
+    "why": "A repeat key that names two different pieces of work is a slip that has to be seen.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-repeat-key"
+    },
+    "needs": ["repeat keys"],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/",
+      "repeat_key": "order-1042"
+    },
+    "then": [
+      {
+        "run": {
+          "to": "docx",
+          "file": "other.docx",
+          "tool": "convert",
+          "repeat_key": "order-1042"
+        }
+      }
+    ],
+    "files": {
+      "invoice.docx": "",
+      "other.docx": ""
+    },
+    "expect": {
+      "ends": "error",
+      "error": ["InvalidRequestError", "ConflictError"],
+      "code": "idempotency_key_reused",
+      "jobs": 1,
+      "jobs_paid": 1,
+      "within_ms": 10000
+    }
+  },
+  {
+    "id": "start-of-a-batch-answer-lost",
+    "why": "Up to a thousand jobs hang on this one answer.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-repeat-key"
+    },
+    "needs": ["batches"],
+    "faults": [
+      {
+        "call": "start_batch",
+        "do": "drop_answer"
+      }
+    ],
+    "run": {
+      "tool": "compress-pdf",
+      "files": ["a.pdf", "b.pdf"],
+      "save_to": "out/all.zip",
+      "do": ["batch", "save"]
+    },
+    "expect": {
+      "ends": "ok",
+      "calls": {
+        "start_batch": 2
+      },
+      "repeat_keys": 1,
+      "jobs": 2,
+      "jobs_paid": 2,
+      "saved": "zip",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "a-file-of-a-batch-fails",
+    "why": "The others go on, and what failed is told by its place in the list.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "running-is-an-end"
+    },
+    "needs": ["batches"],
+    "files": {
+      "a.pdf": "",
+      "b.pdf": "broken"
+    },
+    "run": {
+      "tool": "compress-pdf",
+      "files": ["a.pdf", "b.pdf"],
+      "do": ["batch"]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "counts": {
+          "total": 2,
+          "queued": 0,
+          "running": 0,
+          "succeeded": 1,
+          "failed": 1,
+          "canceled": 0
+        }
+      },
+      "jobs": 2,
+      "jobs_paid": 1,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "ctrl-c-while-waiting",
+    "why": "The job is paid. Whoever stops the command has to learn its id, and the next run picks it up.",
+    "failed": {
+      "client": "cli",
+      "version": "1.1.2",
+      "break": "every-run-is-new-work"
+    },
+    "only": ["cli"],
+    "files": {
+      "invoice.docx": "slow"
+    },
+    "speed": 10,
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "stop": {
+      "at": "read",
+      "signal": "SIGINT"
+    },
+    "then": [{}],
+    "expect": {
+      "ends": "ok",
+      "jobs": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000,
+      "first_run": {
+        "ends": "error",
+        "exit": 130,
+        "says": ["job_\\w+"]
+      }
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "answer_at_once"
+      }
+    ]
+  },
+  {
+    "id": "place-of-the-result-is-taken",
+    "why": "Found out before anything is paid, not after.",
+    "failed": {
+      "client": "cli",
+      "version": "1.1.2",
+      "break": "pays-before-it-looks"
+    },
+    "only": ["cli"],
+    "before": {
+      "out/invoice.pdf": "an older result"
+    },
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "starts": 0,
+      "jobs": 0,
+      "saved": "nothing",
+      "within_ms": 10000
+    }
+  },
+  {
+    "id": "two-files-with-one-name",
+    "why": "One of the two results would be lost. It is said before anything is paid.",
+    "failed": {
+      "client": "cli",
+      "version": "1.1.2",
+      "break": "equal-names-are-no-slip"
+    },
+    "only": ["cli"],
+    "run": {
+      "args": ["convert", "a/scan.docx", "b/scan.docx", "--to", "pdf", "--out", "out/", "--json"]
+    },
+    "files": {
+      "a/scan.docx": "",
+      "b/scan.docx": ""
+    },
+    "expect": {
+      "ends": "error",
+      "jobs": 0,
+      "saved": "nothing",
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "two-files-with-one-name-in-a-workflow",
+    "why": "The same in the Action.",
+    "failed": {
+      "client": "action",
+      "version": "v1",
+      "break": "equal-names-are-no-slip-in-a-workflow"
+    },
+    "only": ["action"],
+    "run": {
+      "inputs": {
+        "files": "a/scan.docx\nb/scan.docx",
+        "to": "pdf",
+        "output-dir": "out"
+      }
+    },
+    "files": {
+      "a/scan.docx": "",
+      "b/scan.docx": ""
+    },
+    "expect": {
+      "ends": "error",
+      "jobs": 0,
+      "saved": "nothing",
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "the-same-work-once-more-on-purpose",
+    "why": "With --again the work is done anew, and paid anew.",
+    "failed": {
+      "client": "cli",
+      "version": "1.1.2",
+      "break": "again-is-not-heard"
+    },
+    "only": ["cli"],
+    "run": {
+      "args": ["convert", "invoice.docx", "--to", "pdf", "--json"]
+    },
+    "files": {
+      "invoice.docx": ""
+    },
+    "then": [
+      {
+        "run": {
+          "args": ["convert", "invoice.docx", "--to", "pdf", "--again", "--overwrite", "--json"]
+        }
+      }
+    ],
+    "expect": {
+      "ends": "ok",
+      "starts": 2,
+      "repeat_keys": 2,
+      "jobs_paid": 2,
+      "files": ["invoice.pdf"],
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "the-same-workflow-once-more-on-purpose",
+    "why": "The same in the Action.",
+    "failed": {
+      "client": "action",
+      "version": "v1",
+      "break": "again-is-not-passed-on"
+    },
+    "only": ["action"],
+    "run": {
+      "inputs": {
+        "files": "invoice.docx",
+        "to": "pdf"
+      }
+    },
+    "files": {
+      "invoice.docx": ""
+    },
+    "then": [
+      {
+        "run": {
+          "inputs": {
+            "files": "invoice.docx",
+            "to": "pdf",
+            "again": "true"
+          }
+        }
+      }
+    ],
+    "expect": {
+      "ends": "ok",
+      "starts": 2,
+      "repeat_keys": 2,
+      "jobs_paid": 2,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "a-key-that-does-not-work-stops-a-folder",
+    "why": "With a wrong key no file can succeed. The rest of the folder is not sent.",
+    "failed": {
+      "client": "cli",
+      "version": "1.1.2",
+      "break": "goes-on-with-a-bad-key"
+    },
+    "only": ["cli"],
+    "run": {
+      "args": ["convert", "docs", "--to", "pdf", "--out", "out/", "--concurrency", "1", "--json"]
+    },
+    "client": {
+      "api_key": "nvt_live_eu_nobody"
+    },
+    "files": {
+      "docs/1.docx": "",
+      "docs/2.docx": "",
+      "docs/3.docx": "",
+      "docs/4.docx": "",
+      "docs/5.docx": ""
+    },
+    "expect": {
+      "ends": "error",
+      "exit": 3,
+      "starts": 1,
+      "jobs": 0,
+      "saved": "nothing",
+      "within_ms": 10000
+    }
+  }
+]

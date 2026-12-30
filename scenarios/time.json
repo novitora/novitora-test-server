@@ -1,0 +1,863 @@
+[
+  {
+    "id": "silent-start",
+    "why": "A server that takes the call and never answers.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "no-time-limit"
+    },
+    "needs": ["a time limit"],
+    "faults": [
+      {
+        "call": "start",
+        "do": "silence"
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/",
+      "do": ["start", "wait", "save"]
+    },
+    "client": {
+      "timeout_s": 2
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 2,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 10000,
+      "at_least_ms": 2000
+    }
+  },
+  {
+    "id": "silent-start-with-the-usual-limit",
+    "why": "The same with the time limit that everybody has.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "a-late-answer-is-the-end"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "silence"
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 2,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 90000
+    }
+  },
+  {
+    "id": "silent-for-ever",
+    "why": "After three tries it is over, and the error leads on.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "needs": ["a time limit"],
+    "faults": [
+      {
+        "call": "start",
+        "do": "silence",
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/",
+      "do": ["start", "wait", "save"]
+    },
+    "client": {
+      "timeout_s": 1
+    },
+    "expect": {
+      "ends": "error",
+      "error": "APITimeoutError",
+      "is_ours": true,
+      "has": ["repeat_key"],
+      "starts": 3,
+      "repeat_keys": 1,
+      "jobs": 1,
+      "saved": "nothing",
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "silent-while-waiting",
+    "why": "The longest wait holds, whatever the server does.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "needs": ["a longest wait"],
+    "files": {
+      "invoice.docx": "slow"
+    },
+    "speed": 1,
+    "faults": [
+      {
+        "call": "start",
+        "do": "answer_at_once"
+      },
+      {
+        "call": "read",
+        "do": "silence",
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "max_wait_s": 3
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "jobs": 1,
+      "at_least_ms": 2000,
+      "within_ms": 12000,
+      "but": {
+        "cli": {
+          "ends": "error",
+          "exit": 4,
+          "says": ["job_\\w+"]
+        }
+      }
+    }
+  },
+  {
+    "id": "a-start-answered-one-byte-a-second",
+    "why": "A byte now and then is not an answer. The limit is for the whole of it.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "the-limit-ends-with-the-first-byte"
+    },
+    "needs": ["a time limit"],
+    "faults": [
+      {
+        "call": "start",
+        "do": "slow"
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/",
+      "do": ["start", "wait", "save"]
+    },
+    "client": {
+      "timeout_s": 2
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 2,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 12000
+    }
+  },
+  {
+    "id": "a-status-answered-one-byte-a-second",
+    "why": "The same while the job is waited for.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "needs": ["a longest wait"],
+    "files": {
+      "invoice.docx": "slow"
+    },
+    "speed": 1,
+    "faults": [
+      {
+        "call": "start",
+        "do": "answer_at_once"
+      },
+      {
+        "call": "read",
+        "do": "slow",
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "max_wait_s": 4
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "jobs": 1,
+      "within_ms": 14000,
+      "but": {
+        "cli": {
+          "ends": "error",
+          "exit": 4
+        }
+      }
+    }
+  },
+  {
+    "id": "busy-for-4-seconds-while-waiting",
+    "why": "The job is paid and goes on. A short break is no reason to give it up.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "the-first-break-ends-the-wait"
+    },
+    "files": {
+      "invoice.docx": "slow"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "answer_at_once"
+      },
+      {
+        "call": "read",
+        "do": "status",
+        "status": 503,
+        "code": "temporarily_unavailable",
+        "before": true,
+        "for_ms": 4000
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 49000,
+      "at_least_ms": 2500
+    }
+  },
+  {
+    "id": "busy-for-8-seconds-while-waiting",
+    "why": "The job is paid and goes on. A short break is no reason to give it up.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "files": {
+      "invoice.docx": "slow"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "answer_at_once"
+      },
+      {
+        "call": "read",
+        "do": "status",
+        "status": 503,
+        "code": "temporarily_unavailable",
+        "before": true,
+        "for_ms": 8000
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 53000,
+      "at_least_ms": 6500
+    }
+  },
+  {
+    "id": "busy-for-20-seconds-while-waiting",
+    "why": "The job is paid and goes on. A short break is no reason to give it up.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "files": {
+      "invoice.docx": "slow"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "answer_at_once"
+      },
+      {
+        "call": "read",
+        "do": "status",
+        "status": 503,
+        "code": "temporarily_unavailable",
+        "before": true,
+        "for_ms": 20000
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 65000,
+      "at_least_ms": 18500
+    }
+  },
+  {
+    "id": "no-connection-for-10-seconds-while-waiting",
+    "why": "The same when nobody answers at all.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "files": {
+      "invoice.docx": "slow"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "answer_at_once"
+      },
+      {
+        "call": "read",
+        "do": "drop_request",
+        "for_ms": 10000
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 50000
+    }
+  },
+  {
+    "id": "come-back-in-2-seconds",
+    "why": "Not sooner than the server asks, and not much later.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "the-named-pause-is-not-kept"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "come_back_later",
+        "seconds": 2,
+        "before": true
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 2,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000,
+      "pauses_ms": {
+        "start": [[1950, 4500]]
+      }
+    }
+  },
+  {
+    "id": "come-back-at-a-time",
+    "why": "The other way to say it: a date.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "the-named-pause-is-not-kept"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "come_back_later",
+        "date_in_seconds": 4,
+        "before": true
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 2,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000,
+      "pauses_ms": {
+        "start": [[2500, 8000]]
+      }
+    }
+  },
+  {
+    "id": "come-back-in-2-minutes",
+    "why": "Nobody wants a call that sleeps for minutes. The caller decides.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "the-named-pause-is-not-kept"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "come_back_later",
+        "seconds": 120,
+        "before": true,
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "error": "RateLimitError",
+      "starts": 1,
+      "jobs": 0,
+      "saved": "nothing",
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "come-back-at-once",
+    "why": "A pause of 0 must not turn into a storm of tries.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "come_back_later",
+        "seconds": 0,
+        "before": true,
+        "times": 2
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 3,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000,
+      "pauses_ms": {
+        "start": [[600, 4000], [500, 8000]]
+      }
+    }
+  },
+  {
+    "id": "come-back-in-the-past",
+    "why": "Nor a date that is over, or a word that is no number.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "come_back_later",
+        "date_in_seconds": -3600,
+        "before": true
+      },
+      {
+        "call": "start",
+        "do": "come_back_later",
+        "nth": 2,
+        "header": "nan",
+        "before": true
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 3,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000,
+      "pauses_ms": {
+        "start": [[600, 4000], [500, 8000]]
+      }
+    }
+  },
+  {
+    "id": "the-pauses-between-the-tries",
+    "why": "Longer from try to try, never without a pause, and three tries in all.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "short-pauses"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "status",
+        "status": 500,
+        "before": true,
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "error": "ServerError",
+      "status": 500,
+      "has": ["repeat_key"],
+      "starts": 3,
+      "repeat_keys": 1,
+      "jobs": 0,
+      "pauses_ms": {
+        "start": [[700, 2500], [2900, 7000]]
+      },
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "a-job-longer-than-the-longest-wait",
+    "why": "The caller gets the job as it is, and it goes on.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "the-longest-wait-is-not-kept"
+    },
+    "needs": ["a longest wait"],
+    "files": {
+      "invoice.docx": "slow"
+    },
+    "speed": 1,
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "max_wait_s": 2
+    },
+    "expect": {
+      "ends": "ok",
+      "job_status": "running",
+      "starts": 1,
+      "jobs": 1,
+      "at_least_ms": 1000,
+      "within_ms": 15000,
+      "but": {
+        "cli": {
+          "ends": "error",
+          "exit": 4,
+          "says": ["job_\\w+"]
+        }
+      }
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "answer_at_once"
+      }
+    ]
+  },
+  {
+    "id": "wait-by-the-id-alone",
+    "why": "Another program goes on with nothing but the id.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "only-a-whole-job-is-waited-for"
+    },
+    "needs": ["steps"],
+    "files": {
+      "invoice.docx": "slow"
+    },
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/",
+      "by_id": true,
+      "do": ["start", "wait", "save"]
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "answer_at_once"
+      }
+    ]
+  },
+  {
+    "id": "a-long-job-is-not-asked-for-all-the-time",
+    "why": "The API holds the answer until the job ends. Asking twice a second costs everybody.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "asks-all-the-time"
+    },
+    "files": {
+      "invoice.docx": "slow"
+    },
+    "speed": 2,
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 35000,
+      "calls": {
+        "read": [1, 5]
+      }
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "answer_at_once"
+      }
+    ]
+  },
+  {
+    "id": "stop-in-the-middle",
+    "why": "Whoever stops a wait has to know which job goes on.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "running-is-an-end"
+    },
+    "needs": ["stop"],
+    "files": {
+      "invoice.docx": "slow"
+    },
+    "speed": 1,
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "stop_after_ms": 1500
+    },
+    "expect": {
+      "ends": "error",
+      "error": "AbortError",
+      "has": ["job"],
+      "starts": 1,
+      "jobs": 1,
+      "within_ms": 15000
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "answer_at_once"
+      }
+    ]
+  },
+  {
+    "id": "a-time-limit-that-is-no-number",
+    "why": "Such a value once became a limit of 1 ms. It is refused before anything is sent.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "needs": ["a time limit"],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf"
+    },
+    "client": {
+      "timeout_s": "NaN"
+    },
+    "expect": {
+      "ends": "error",
+      "is_ours": true,
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "a-time-limit-that-never-ends",
+    "why": "Such a value once became a limit of 1 ms. It is refused before anything is sent.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "needs": ["a time limit"],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf"
+    },
+    "client": {
+      "timeout_s": "Infinity"
+    },
+    "expect": {
+      "ends": "error",
+      "is_ours": true,
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "a-time-limit-that-is-over-at-once",
+    "why": "Such a value once became a limit of 1 ms. It is refused before anything is sent.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "needs": ["a time limit"],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf"
+    },
+    "client": {
+      "timeout_s": 0
+    },
+    "expect": {
+      "ends": "error",
+      "is_ours": true,
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "a-time-limit-that-is-over-before-it-begins",
+    "why": "Such a value once became a limit of 1 ms. It is refused before anything is sent.",
+    "failed": {
+      "client": "node",
+      "version": "0.0.0-development"
+    },
+    "needs": ["a time limit"],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf"
+    },
+    "client": {
+      "timeout_s": -1
+    },
+    "expect": {
+      "ends": "error",
+      "is_ours": true,
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "a-silent-download",
+    "why": "A download that says nothing any more is given up after a minute, not never.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "a-broken-download-is-over"
+    },
+    "files": {
+      "invoice.docx": "300000-bytes"
+    },
+    "faults": [
+      {
+        "call": "download",
+        "do": "slow",
+        "from_byte": 100000,
+        "every_ms": 200000
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 110000
+    }
+  }
+]
