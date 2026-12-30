@@ -421,8 +421,9 @@ const KINDS = {
     },
     prepare(readme, folder) {
       cpSync(invoice, join(place, "report.docx"));
-      const line = example(readme, "Start", "sh").match(/^npx novitora (.+)$/m)?.[1];
-      if (!line) throw new Fault("whole_job", "the README has no line that starts with npx novitora");
+      // Signing in with a browser comes first there. A machine has its key in NOVITORA_API_KEY instead, as the README says.
+      const line = example(readme, "Start", "sh").match(/^npx novitora (convert .+)$/m)?.[1];
+      if (!line) throw new Fault("whole_job", "the README has no line that starts with npx novitora convert");
       // `--again`: the same file with the same options is the same job for 24 hours, and this key takes only our samples.
       this.args = [...line.split(" "), "--again"];
       const command = JSON.parse(partOf(folder, "package.json")).bin?.novitora;

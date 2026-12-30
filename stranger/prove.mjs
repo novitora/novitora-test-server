@@ -80,6 +80,7 @@ const swap = (from, to) => (text) => {
 /** Name, package, file, the change, and the step that has to be named. No change: the file goes. No step: it has to pass. */
 const CASES = [
   ["untouched", "node", "package/README.md", (text) => text, null],
+  ["untouched", "cli", "package/README.md", (text) => text, null],
   [
     "needs a package that does not exist",
     "node",
