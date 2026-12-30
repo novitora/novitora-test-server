@@ -4,7 +4,7 @@
 // Weighs what a customer downloads and what a visitor of a web page downloads, against the limits in places.json. Growing
 // past a limit takes somebody who raises the number there and says why. It also refuses files that nobody can use: a
 // source map whose source is not in the package leads nowhere.
-import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -29,13 +29,16 @@ const weigh = (folder) => filesOf(folder).reduce((sum, one) => sum + statSync(on
 /** What a page that uses the client loads at once. A part that the library fetches only when it is needed is not in it. */
 const weighPage = async (folder) => {
   const { rolldown } = await import(pathToFileURL(createRequire(join(HERE, "tools/package.json")).resolve("rolldown")));
-  const page = join(folder, "page-to-weigh.mjs");
-  writeFileSync(
-    page,
-    'import { Novitora } from "@novitora/sdk"; globalThis.novitora = new Novitora({ apiKey: "x" });\n',
-  );
+  // Only its place is there, no file: from it the bundler finds the package that is installed in this folder.
+  const page = join(folder, "page.mjs");
+  const text = 'import { Novitora } from "@novitora/sdk"; globalThis.novitora = new Novitora({ apiKey: "x" });';
+  const plugin = {
+    name: "page",
+    resolveId: (id) => (id === page ? id : null),
+    load: (id) => (id === page ? text : null),
+  };
   try {
-    const bundle = await rolldown({ input: page, platform: "browser", logLevel: "silent" });
+    const bundle = await rolldown({ input: page, plugins: [plugin], platform: "browser", logLevel: "silent" });
     const { output } = await bundle.generate({ format: "esm", minify: true });
     await bundle.close();
     const loaded = new Set([output.find((one) => one.isEntry)]);
@@ -45,8 +48,6 @@ const weighPage = async (folder) => {
     return [...loaded].reduce((sum, { code }) => sum + gzipSync(code, { level: 9 }).length, 0);
   } catch (error) {
     fail(`the part for web pages cannot be bundled: ${error.message}`);
-  } finally {
-    rmSync(page, { force: true });
   }
 };
 
