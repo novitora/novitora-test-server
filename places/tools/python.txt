@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Uptraff Ltd (Novitora). Licensed under the MIT License (see LICENSE).
+# What a customer has beside our Python library: the servers in which it is tried after a split, and those of its
+# examples.
+# Exact versions, raised by hand.
+celery==5.7.0
+django==6.1.4
+fastapi==0.170.4
+flask==3.1.3
+gunicorn==27.0.1

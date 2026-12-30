@@ -1,0 +1,132 @@
+{
+  "//": "What we say our packages run on. The tests go through this list, and places/readme.mjs writes the lists in the READMEs from it. A version that its makers no longer mend goes when a package drops it.",
+  "node": {
+    "least": "22.21",
+    "versions": ["22.21.0", "24", "26"],
+    "systems": ["linux", "macos", "windows"]
+  },
+  "also": ["Bun", "Deno"],
+  "web": [
+    {
+      "name": "Chrome",
+      "place": "chromium",
+      "image": "browsers"
+    },
+    {
+      "name": "Firefox",
+      "place": "firefox",
+      "image": "browsers"
+    },
+    {
+      "name": "Safari's engine, WebKit",
+      "place": "webkit",
+      "image": "browsers"
+    },
+    {
+      "name": "esbuild",
+      "place": "esbuild",
+      "image": "browsers",
+      "bundler": true
+    },
+    {
+      "name": "webpack",
+      "place": "webpack",
+      "image": "browsers",
+      "bundler": true
+    },
+    {
+      "name": "Vite",
+      "place": "vite",
+      "image": "browsers",
+      "bundler": true
+    },
+    {
+      "name": "Rollup",
+      "place": "rollup",
+      "image": "browsers",
+      "bundler": true
+    },
+    {
+      "name": "Parcel",
+      "place": "parcel",
+      "image": "browsers",
+      "bundler": true
+    },
+    {
+      "name": "Cloudflare Workers",
+      "place": "workers",
+      "image": "node"
+    },
+    {
+      "name": "Cloudflare Workers with nodejs_compat",
+      "place": "workers-nodejs",
+      "image": "node"
+    },
+    {
+      "name": "Supabase Edge Functions",
+      "place": "supabase",
+      "image": "supabase"
+    },
+    {
+      "name": "Jest with jsdom",
+      "place": "jsdom",
+      "image": "node"
+    }
+  ],
+  "python": {
+    "versions": ["3.11", "3.12", "3.13", "3.14", "3.15"],
+    "systems": ["linux", "macos", "windows"]
+  },
+  "servers": [
+    {
+      "name": "gunicorn with preload",
+      "how": "gunicorn"
+    },
+    {
+      "name": "Celery",
+      "how": "celery"
+    },
+    {
+      "name": "a pool of processes",
+      "how": "pool"
+    }
+  ],
+  "action": {
+    "node": "24",
+    "systems": ["linux", "macos", "windows"]
+  },
+  "size": {
+    "web page, zipped": 14000,
+    "@novitora/sdk, packed": 235520,
+    "@novitora/sdk, installed": 2726298,
+    "novitora (npm), packed": 153600,
+    "novitora (PyPI), packed": 138240
+  },
+  "images": {
+    "//": "Pinned, so that a red run is ours and not a new image. Raise them by hand, or let a bot.",
+    "node": {
+      "22.21.0": "node:22.21.0-bookworm-slim@sha256:f9f7f95dcf1f007b007c4dcd44ea8f7773f931b71dc79d57c216e731c87a090b",
+      "24": "node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202",
+      "26": "node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214"
+    },
+    "node-alpine": {
+      "24": "node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f",
+      "26": "node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33"
+    },
+    "bun": "oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d",
+    "deno": "denoland/deno:2.9.10@sha256:1a0ab94dea00a082299e85063c19ffb821ab797f3c5f7539212a866bb1ebe34c",
+    "supabase": "supabase/edge-runtime:v1.84.1@sha256:a2aaa904f7e51b98b5167dc7a5e7e07b60f19097fc35dfa817bced48d7a8da35",
+    "browsers": "mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199",
+    "python": {
+      "3.11": "python:3.11-slim@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d",
+      "3.12": "python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76",
+      "3.13": "python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f",
+      "3.14": "python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0",
+      "3.15": "python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a"
+    },
+    "python-alpine": {
+      "3.11": "python:3.11-alpine@sha256:66efe2080936ef8bc36355278e0df15159d1287a020af34176d0079e9b8d4586",
+      "3.15": "python:3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b"
+    }
+  }
+}

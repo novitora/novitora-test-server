@@ -46,7 +46,7 @@ const TRUSTED_COMMANDS = [
 
 const WORKFLOW_KEYS = "name run-name on permissions concurrency env defaults jobs";
 const JOB_KEYS =
-  "name needs if runs-on permissions environment concurrency outputs env defaults steps timeout-minutes strategy continue-on-error uses with";
+  "name needs if runs-on container permissions environment concurrency outputs env defaults steps timeout-minutes strategy continue-on-error uses with";
 const STEP_KEYS = "name id if uses run with env shell working-directory continue-on-error timeout-minutes";
 
 /** Reads the part of YAML in which our workflows are written, and throws at everything else. */
@@ -186,8 +186,13 @@ export function checkWorkflow(name, text, lock) {
     if (!Object.values(rights).includes("write") && !Object.hasOwn(job, "environment")) continue;
 
     if (takesSecret([job, workflow.env ?? null])) failJob("may write, and takes a stored secret");
-    if (job.defaults || workflow.defaults || steps.some((one) => one?.shell || one?.["working-directory"])) {
-      failJob("may write, and changes the shell or the folder");
+    if (
+      job.defaults ||
+      workflow.defaults ||
+      job.container ||
+      steps.some((one) => one?.shell || one?.["working-directory"])
+    ) {
+      failJob("may write, and changes the shell, container or folder");
     }
     // Some variables make a program load code, such as NODE_OPTIONS and BASH_ENV.
     for (const setting of [workflow, job, ...steps].flatMap((one) => Object.keys(one?.env ?? {}))) {

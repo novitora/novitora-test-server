@@ -22,7 +22,9 @@
   "linter": {
     "rules": {
       "preset": "recommended",
-      "correctness": { "noUndeclaredVariables": "error" }
+      "correctness": {
+        "noUndeclaredVariables": "error"
+      }
     }
   },
   "assist": {
@@ -43,6 +45,28 @@
           },
           "complexity": {
             "noCommaOperator": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["places/web/*.test.cjs"],
+      "javascript": {
+        "globals": ["expect", "test"]
+      }
+    },
+    {
+      "includes": ["places/web/edge.ts"],
+      "javascript": {
+        "globals": ["Deno"]
+      }
+    },
+    {
+      "includes": ["places/types/*.ts"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "useLiteralKeys": "off"
           }
         }
       }

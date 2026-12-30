@@ -12,6 +12,8 @@ package has to survive (`scenarios/`, `drivers/`, `suite/`). Plain Node.js, no d
   - `node suite/prepare.mjs --for-breaks`, then `node suite/start.mjs --script breaks.mjs`: every break of `breaks.json` is
     noticed
   - `node suite/start.mjs --script options.mjs` every option of the command line and input of the Action has a scenario
+- `node places/packages.mjs <empty folder>`, then `node places/run.mjs <folder>`: the packed packages in every place we name.
+  `--only bun` is one of them. The README has the others: examples, types, sizes.
 - `node server/api/update.mjs` asks the live API, without a key, what it says about itself, and renews the copies in
   `server/api/`. Look at the difference before you commit it.
 - `npm run test:node` the package for Node.js · `examples/run.sh` every example of the READMEs with all three packages, without
@@ -38,6 +40,10 @@ package has to survive (`scenarios/`, `drivers/`, `suite/`). Plain Node.js, no d
   goes: the run says when a scenario has become green.
 - **What a customer gets:** drivers load a packed package, never a source folder. They import nothing but `node:` modules
   or the standard library of their language.
+- **What we support** stands in `places/places.json` and nowhere else: a new version of Node.js or Python, or a new place, goes
+  in there with its pinned image, and `node places/readme.mjs` writes it into the READMEs of the packages. The part for web
+  pages stays under its limit there; whoever raises a limit says why in the commit.
+- **Big files** (1 GB and more) take the whole disk and memory of a machine: run them on GitHub or in a virtual machine.
 - **Time:** a client goes through all of its scenarios in less than five minutes. Measure pauses with room to spare: a
   busy computer is slower, never faster.
 - Conventional Commits. No ticket numbers, names of people or internal addresses in code, commits or branches.
@@ -59,7 +65,8 @@ one scenario with one client · `suite/judge.mjs` what `expect` understands · `
 machine · `suite/prepare.mjs` the packages · `webhooks/` signed messages, made by `make.mjs` · `stranger/` a published
 version, installed and used from its README · `tests/` tests of all this · `docs/faults.md` the mistakes in words ·
 `for-node/`, `for-python/`, `for-docker/` what customers get · `examples/` tries their READMEs · `compare/` this server beside
-the real API · `scripts/` the release.
+the real API · `scripts/` the release · `places/run.mjs` the short list everywhere · `places/web/` pages, Workers, Supabase,
+Jest · `places/forked/` servers that split · `places/tools/` what these need beside our packages.
 
 ## Ownership, licence and attribution
 
