@@ -96,8 +96,8 @@
     "systems": ["linux", "macos", "windows"]
   },
   "size": {
-    "web page, zipped": 14000,
-    "@novitora/sdk, packed": 235520,
+    "web page, zipped": 15360,
+    "@novitora/sdk, packed": 256000,
     "@novitora/sdk, installed": 2726298,
     "novitora (npm), packed": 153600,
     "novitora (PyPI), packed": 138240

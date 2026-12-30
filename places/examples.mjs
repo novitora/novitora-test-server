@@ -142,7 +142,10 @@ const node = async (room, readme) => {
   cpSync(join(packages, "node/node_modules"), join(folder, "node_modules"), { recursive: true });
   for (const one of ["@types/node", "undici-types"])
     cpSync(join(HERE, "tools/node_modules", one), join(folder, "node_modules", one), { recursive: true });
-  for (const one of SERVERS) symlinkSync(join(HERE, "tools/node_modules", one), join(folder, "node_modules", one));
+  for (const one of [...SERVERS, "@opentelemetry/api"]) {
+    mkdirSync(dirname(join(folder, "node_modules", one)), { recursive: true });
+    symlinkSync(join(HERE, "tools/node_modules", one), join(folder, "node_modules", one));
+  }
   writeFileSync(join(folder, "package.json"), '{ "private": true, "type": "module" }\n');
   const settings = {
     module: ts.ModuleKind.NodeNext,

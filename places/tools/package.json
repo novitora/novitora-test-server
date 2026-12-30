@@ -4,6 +4,7 @@
   "description": "What the places need beside our packages: bundlers, a Worker on this machine, browsers, Jest and two TypeScripts. Exact versions, raised by hand.",
   "type": "module",
   "dependencies": {
+    "@opentelemetry/api": "1.9.0",
     "@rollup/plugin-node-resolve": "16.1.0",
     "@types/node": "24.10.0",
     "esbuild": "0.28.2",
@@ -14,6 +15,7 @@
     "jest-fixed-jsdom": "0.0.11",
     "parcel": "2.16.4",
     "playwright": "1.66.1",
+    "rolldown": "1.6.0",
     "rollup": "5.2.1",
     "typescript": "5.9.3",
     "typescript-7": "npm:typescript@7.1.2",
