@@ -22,7 +22,7 @@ import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { nothingElse } from "./guard.mjs";
-import { CLIENTS, runOne } from "./one.mjs";
+import { CLIENTS, inside, runOne } from "./one.mjs";
 import { scenarios } from "./scenarios.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -43,13 +43,14 @@ const broken = ({ client, edits }) => {
   const [from, to] = [join(asked.packages, own), join(folder, own)];
   cpSync(from, to, { recursive: true });
   for (const { file, changes } of edits) {
-    let text = readFileSync(join(to, file), "utf8");
+    const path = inside(to, file);
+    let text = readFileSync(path, "utf8");
     for (const { find, put } of changes) {
       const times = text.split(find).length - 1;
       if (times !== 1) throw new Error(`${file} has this text ${times} times, and should have it once: ${find}`);
       text = text.replace(find, () => put);
     }
-    writeFileSync(join(to, file), text);
+    writeFileSync(path, text);
   }
   return folder;
 };
