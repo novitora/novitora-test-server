@@ -158,9 +158,9 @@ const CASES = [
     "node",
     "package/dist/esm/transport.js",
     swap(
-      "for (let tried = 1;; tried++) {",
+      "let isAnswered = false;",
       // biome-ignore lint/suspicious/noTemplateCurlyInString: it is written into the package
-      'for (let tried = 1;; tried++) { if (key !== undefined) headers["idempotency-key"] = `${key}-${tried}`;',
+      'let isAnswered = false; if (headers["idempotency-key"]) headers["idempotency-key"] += `-${tried}`;',
     ),
     "lost_answer",
   ],
@@ -195,8 +195,8 @@ const CASES = [
     "python",
     "novitora/_steps.py",
     swap(
-      "        tried += 1\n        secret = ",
-      "        tried += 1\n        if key is not None:\n            headers['idempotency-key'] = f'{key}-{tried}'\n        secret = ",
+      "        tried += 1\n",
+      "        tried += 1\n        if 'idempotency-key' in headers:\n            headers['idempotency-key'] += f'-{tried}'\n",
     ),
     "lost_answer",
   ],
@@ -232,8 +232,15 @@ const next = async () => {
     const [index, name, kind, file, change, step] = job;
     const copy = join(root, `copy-${index}`);
     cpSync(join(root, kind), copy, { recursive: true });
-    if (change) writeFileSync(join(copy, file), change(readFileSync(join(copy, file), "utf8")));
-    else rmSync(join(copy, file));
+    try {
+      if (change) writeFileSync(join(copy, file), change(readFileSync(join(copy, file), "utf8")));
+      else rmSync(join(copy, file));
+    } catch (error) {
+      // A new version is written differently, and this break has to be fitted to it. The others still say what they have to.
+      wrong++;
+      console.log(`BAD ${kind}: ${name} -> it can't be broken this way any more: ${error.message}`);
+      continue;
+    }
     const folder = join(root, `packed-${index}`);
     pack(kind, copy, folder);
     const args = [join(import.meta.dirname, "try.mjs"), kind, versions[kind], "--from", "folder", "--folder", folder];
