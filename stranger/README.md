@@ -16,3 +16,14 @@ All options and every `step` stand at the head of [try.mjs](try.mjs). A second i
 
 **Changed something here?** `node stranger/prove.mjs` breaks copies of the published packages in 17 ways and wants each one named.
 Half a minute. A new step needs a break of its own there: one that was never red proves nothing.
+
+## The test server
+
+[test-server.mjs](test-server.mjs) tries the packages of this repository in the same way: it installs the ones for Node.js and
+Python in an empty room and runs every example of both READMEs, unchanged. It needs no key. Ten seconds.
+
+```sh
+node stranger/test-server.mjs test-server 1.0.0 --from npm                    # as people get it
+node stranger/test-server.mjs test-server 0.0.1 --from folder --folder out    # as scripts/release/in-container.sh made it
+node stranger/prove-test-server.mjs out 0.0.1                                 # breaks copies in 7 ways and wants each one named
+```
