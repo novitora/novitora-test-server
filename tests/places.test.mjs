@@ -78,3 +78,22 @@ test("a README says what the tests do, or the check is red", () => {
   writeFileSync(page, "# Ours\n");
   assert.equal(start("readme.mjs", "node", page).status, 1);
 });
+
+test("single-package runs work with only that package in installed.json", () => {
+  const onlyNode = join(folder, "only-node");
+  mkdirSync(join(onlyNode, "node/node_modules/@novitora/sdk"), { recursive: true });
+  writeFileSync(join(onlyNode, "installed.json"), JSON.stringify({ node: {} }));
+  const listed = start("run.mjs", onlyNode, "--for", "node", "--list");
+  assert.equal(listed.status, 0, listed.said);
+  assert.match(listed.said, /Node\.js 26/);
+  assert.doesNotMatch(listed.said, /Python/);
+  writeFileSync(
+    join(onlyNode, "node/node_modules/@novitora/sdk/README.md"),
+    "# Ours\n<!-- places -->\n<!-- /places -->\n",
+  );
+  assert.equal(start("readme.mjs", "node", join(onlyNode, "node/node_modules/@novitora/sdk/README.md")).status, 0);
+  const installedCheck = start("readme.mjs", "--installed", onlyNode, "--only", "node");
+  assert.equal(installedCheck.status, 0, installedCheck.said);
+  assert.match(installedCheck.said, /ok\s+the README of node/);
+  assert.equal(start("size.mjs", onlyNode, "--only", "action", "--json").status, 0);
+});

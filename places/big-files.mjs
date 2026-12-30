@@ -25,6 +25,7 @@ import { contentAt, MB } from "./big-files/content.mjs";
 import { each, fail, flags, HERE, isGreen, isKnown, openRoom, places } from "./lib.mjs";
 
 const { rest, options } = flags(process.argv.slice(2), ["only"]);
+if (options.only && !["node", "python"].includes(options.only)) fail("--only takes node or python");
 const packages = resolve(rest[0] ?? fail("name the folder made by packages.mjs"));
 // This much through one disk can stop a machine with ZFS, and why is not known. So it never touches such a disk. It runs
 // in a virtual machine or on GitHub's machines, and has no flag against this.
@@ -67,29 +68,37 @@ const here = process.platform !== "linux";
 const pythonOf = (version) =>
   here ? execFileSync("uv", ["python", "find", "--no-project", version], { encoding: "utf8" }).trim() : "python";
 const node = join(packages, "node");
-const { python } = JSON.parse(readFileSync(join(packages, "installed.json"), "utf8"));
+const { node: hasNode, python } = JSON.parse(readFileSync(join(packages, "installed.json"), "utf8"));
+const want = (kind) => !options.only || options.only === kind;
+if (want("node") && !hasNode) fail("node is not installed");
+if (want("python") && !python) fail("python is not installed");
 const script = join(HERE, "big-files/send.mjs");
 const clients = [
-  ...Object.entries(places.images.node).map(([version, image]) => ({
-    name: `Node.js ${version}`,
-    kind: "node",
-    image,
-    start: ["node", script, node],
-  })),
-  { name: "Bun", kind: "node", image: places.images.bun, start: ["bun", script, node] },
-  { name: "Deno", kind: "node", image: places.images.deno, start: ["deno", "run", "-A", script, node] },
-  ...[...new Set([python.pythons[0], python.pythons.at(-1)])].map((version) => ({
-    name: `Python ${version}`,
-    kind: "python",
-    image: places.images.python[version],
-    // Looked for only when it is its turn: outside Linux most of these are not tried.
-    get start() {
-      return [pythonOf(version), join(HERE, "big-files/send.py")];
-    },
-    env: { PYTHONPATH: join(packages, "python", `${version}-newest`) },
-  })),
+  ...(want("node")
+    ? [
+        ...Object.entries(places.images.node).map(([version, image]) => ({
+          name: `Node.js ${version}`,
+          kind: "node",
+          image,
+          start: ["node", script, node],
+        })),
+        { name: "Bun", kind: "node", image: places.images.bun, start: ["bun", script, node] },
+        { name: "Deno", kind: "node", image: places.images.deno, start: ["deno", "run", "-A", script, node] },
+      ]
+    : []),
+  ...(want("python")
+    ? [...new Set([python.pythons[0], python.pythons.at(-1)])].map((version) => ({
+        name: `Python ${version}`,
+        kind: "python",
+        image: places.images.python[version],
+        // Looked for only when it is its turn: outside Linux most of these are not tried.
+        get start() {
+          return [pythonOf(version), join(HERE, "big-files/send.py")];
+        },
+        env: { PYTHONPATH: join(packages, "python", `${version}-newest`) },
+      }))
+    : []),
 ]
-  .filter(({ kind }) => !options.only || kind === options.only)
   // On macOS and Windows one of each is enough: the one that is installed there.
   .filter(({ name }, i, all) => !here || name === "Node.js 26" || (name.startsWith("Python") && i === all.length - 1));
 
