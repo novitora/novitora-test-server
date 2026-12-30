@@ -558,7 +558,7 @@
           ]
         }
       ],
-      "red": ["a-file-sent-once-for-two-jobs"]
+      "red": ["a-file-that-is-sent-before-its-job"]
     },
     {
       "id": "any-name-is-a-path",
@@ -1163,7 +1163,7 @@
           ]
         }
       ],
-      "red": ["start-now-and-fetch-later"]
+      "red": ["start-now-and-do-not-wait"]
     },
     {
       "id": "messages-as-they-come",
@@ -1385,6 +1385,57 @@
         }
       ],
       "red": ["every-input-of-the-action"]
+    },
+    {
+      "id": "the-key-is-not-on-the-error",
+      "why": "Whoever goes on makes a new key, and pays again.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/transport.js",
+          "changes": [
+            {
+              "find": "            error.idempotencyKey = key;",
+              "put": "            void key;"
+            }
+          ]
+        }
+      ],
+      "red": ["an-answer-that-nobody-can-read"]
+    },
+    {
+      "id": "the-first-key-stays-on-the-error",
+      "why": "The key of a file is taken for the key of the whole call.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/transport.js",
+          "changes": [
+            {
+              "find": "            error.idempotencyKey = key;",
+              "put": "            error.idempotencyKey ??= key;"
+            }
+          ]
+        }
+      ],
+      "red": ["a-file-of-a-batch-cannot-be-sent"]
+    },
+    {
+      "id": "a-wrong-sum-is-the-end-in-python",
+      "why": "What came is saved, although its checksum says that it is not right.",
+      "client": "python",
+      "edits": [
+        {
+          "file": "novitora/_download.py",
+          "changes": [
+            {
+              "find": "            except Broken as cause:\n                yield Close(self.answer.response)\n",
+              "put": "            except Broken as cause:\n                if self.packed:\n                    return None\n                yield Close(self.answer.response)\n"
+            }
+          ]
+        }
+      ],
+      "red": ["a-packed-result-with-a-wrong-sum"]
     }
   ]
 }

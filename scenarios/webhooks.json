@@ -1,7 +1,8 @@
 [
   {
     "id": "webhook-right",
-    "why": "An ordinary message.",
+    "title": "An ordinary message",
+    "why": "A real message of ours is taken.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -29,7 +30,8 @@
   },
   {
     "id": "webhook-300-seconds-old",
-    "why": "The oldest that is still taken.",
+    "title": "A message that is 300 seconds old",
+    "why": "This is the oldest that is still taken.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -56,7 +58,8 @@
   },
   {
     "id": "webhook-301-seconds-old",
-    "why": "One second too old.",
+    "title": "A message that is 301 seconds old",
+    "why": "One second too old is too old.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -77,6 +80,7 @@
   },
   {
     "id": "webhook-from-last-year",
+    "title": "A message from last year",
     "why": "Somebody kept a real message and sends it again.",
     "failed": {
       "client": "node",
@@ -98,7 +102,8 @@
   },
   {
     "id": "webhook-301-seconds-ahead",
-    "why": "A time that has not come yet.",
+    "title": "A message from the future",
+    "why": "Its time has not come yet, so somebody made it up or a clock is wrong.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -119,6 +124,7 @@
   },
   {
     "id": "webhook-changed-on-the-way",
+    "title": "A message that was changed on the way",
     "why": "The body is not what was signed.",
     "failed": {
       "client": "node",
@@ -140,7 +146,8 @@
   },
   {
     "id": "webhook-time-changed-on-the-way",
-    "why": "An old message with a new time on it.",
+    "title": "An old message with a new time",
+    "why": "The time is signed too, so a new one does not fit.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -161,6 +168,7 @@
   },
   {
     "id": "webhook-id-changed-on-the-way",
+    "title": "A message with another id",
     "why": "With another id the same event would count as a new one.",
     "failed": {
       "client": "node",
@@ -182,7 +190,8 @@
   },
   {
     "id": "webhook-wrong-secret",
-    "why": "Signed by somebody else.",
+    "title": "A message signed with a wrong secret",
+    "why": "Somebody else signed it.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -203,7 +212,8 @@
   },
   {
     "id": "webhook-old-and-new-secret",
-    "why": "While a secret is changed, both sign.",
+    "title": "A message with two signatures",
+    "why": "While a secret is changed, the old one and the new one both sign.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -230,7 +240,8 @@
   },
   {
     "id": "webhook-only-the-old-secret",
-    "why": "The old secret is over.",
+    "title": "A message signed with the old secret",
+    "why": "After the change, the old secret no longer counts.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -251,7 +262,8 @@
   },
   {
     "id": "webhook-two-secrets-given",
-    "why": "The customer knows the new secret and the one before it.",
+    "title": "A customer gives two secrets",
+    "why": "During a change the customer knows the new secret and the one before it.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -278,7 +290,8 @@
   },
   {
     "id": "webhook-public-key",
-    "why": "Signed with our key pair. The customer has nothing secret.",
+    "title": "A message signed with our key pair",
+    "why": "The customer checks it with our public key and has no secret to keep.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -305,7 +318,8 @@
   },
   {
     "id": "webhook-public-key-changed-on-the-way",
-    "why": "The body is not what was signed.",
+    "title": "A changed message signed with our key pair",
+    "why": "The body is not what our key signed.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -326,6 +340,7 @@
   },
   {
     "id": "webhook-for-another-customer",
+    "title": "A message for another customer",
     "why": "A real message of ours, but for the webhook of somebody else.",
     "failed": {
       "client": "node",
@@ -347,7 +362,8 @@
   },
   {
     "id": "webhook-no-signature",
-    "why": "A message without any signature.",
+    "title": "A message without a signature",
+    "why": "Nobody can say who sent it.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -368,7 +384,8 @@
   },
   {
     "id": "webhook-empty-signature-of-a-kind",
-    "why": "A signature that is no signature.",
+    "title": "A message with an empty signature",
+    "why": "An empty signature is no signature.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -389,6 +406,7 @@
   },
   {
     "id": "webhook-unknown-signature-beside-it",
+    "title": "A new kind of signature beside the right one",
     "why": "A kind of signature that does not exist yet stands before the right one.",
     "failed": {
       "client": "node",
@@ -416,6 +434,7 @@
   },
   {
     "id": "webhook-unknown-kind",
+    "title": "A new type of event",
     "why": "A type of event that the package has never heard of.",
     "failed": {
       "client": "node",
@@ -443,7 +462,8 @@
   },
   {
     "id": "webhook-unknown-fields",
-    "why": "An event with fields that did not exist yet.",
+    "title": "An event with new fields",
+    "why": "Fields that the package does not know must not stop it.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -470,6 +490,7 @@
   },
   {
     "id": "webhook-letters-of-every-kind",
+    "title": "A message with letters of many languages",
     "why": "The bytes are signed, not the letters.",
     "failed": {
       "client": "node",
@@ -497,6 +518,7 @@
   },
   {
     "id": "webhook-sent-twice",
+    "title": "The same message comes twice",
     "why": "The same event can come twice: both are real, and both have the same id.",
     "failed": {
       "client": "node",
@@ -528,6 +550,7 @@
   },
   {
     "id": "webhook-tolerance-that-is-no-number",
+    "title": "An age limit that is no number",
     "why": "A slip in the setup must not switch the check of the age off.",
     "failed": {
       "client": "node",
@@ -548,7 +571,8 @@
   },
   {
     "id": "webhook-tolerance-without-end",
-    "why": "Nor must this one.",
+    "title": "An age limit without an end",
+    "why": "A slip in the setup must not let messages of any age through.",
     "failed": {
       "client": "node",
       "version": "0.0.0-development"
@@ -568,7 +592,8 @@
   },
   {
     "id": "webhook-by-the-real-clock",
-    "why": "Signed now, and compared with the clock of this computer.",
+    "title": "A message signed now",
+    "why": "It is compared with the clock of the computer, and taken.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -595,7 +620,8 @@
   },
   {
     "id": "webhook-too-old-by-the-real-clock",
-    "why": "Ten minutes old by the clock of this computer.",
+    "title": "A message signed ten minutes ago",
+    "why": "It is compared with the clock of the computer, and refused.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -616,6 +642,7 @@
   },
   {
     "id": "events-on-this-computer",
+    "title": "Events on the computer of a developer",
     "why": "Whoever builds a program hears of a job that has ended as if the API had called it.",
     "failed": {
       "client": "cli",
@@ -665,6 +692,7 @@
   },
   {
     "id": "a-sample-event",
+    "title": "Sample events",
     "why": "A program can be tried without a job: with an event of each kind, one that comes twice, one that is late, and one it has to refuse.",
     "failed": {
       "client": "cli",

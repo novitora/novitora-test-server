@@ -1,6 +1,7 @@
 [
   {
     "id": "the-price-comes-before-the-first-upload",
+    "title": "The price of a big folder",
     "why": "Whoever starts a big folder sees first what it will cost at least, and --dry-run stops there.",
     "failed": {
       "client": "cli",
@@ -28,6 +29,7 @@
   },
   {
     "id": "a-folder-killed-five-times",
+    "title": "The machine goes down five times during a folder",
     "why": "The machine goes down again and again. Every file is there once in the end, and is paid once.",
     "failed": {
       "client": "cli",
@@ -87,6 +89,7 @@
   },
   {
     "id": "a-record-outlives-the-results-and-the-key",
+    "title": "A folder is run again much later",
     "why": "The results were moved away, the key is a new one and the server has forgotten everything: only what had failed is sent again.",
     "failed": {
       "client": "cli",
@@ -125,7 +128,8 @@
   },
   {
     "id": "never-more-than-max-credits",
-    "why": "Eight jobs at the same time, and nobody knows before how long each will take.",
+    "title": "A limit for the credits of a folder",
+    "why": "Eight jobs run at the same time, and nobody knows before how long each will take. Together they stay within the limit.",
     "failed": {
       "client": "cli",
       "version": "1.1.2"
@@ -160,6 +164,7 @@
   },
   {
     "id": "what-is-excluded-stays-here",
+    "title": "Files that must not be sent",
     "why": "A draft that is sent cannot be taken back, wherever the search begins.",
     "failed": {
       "client": "cli",
@@ -197,6 +202,7 @@
   },
   {
     "id": "a-limit-that-passes-does-not-end-a-folder",
+    "title": "A limit is reached in the middle of a folder",
     "why": "The server says when it goes on. Nobody has to start a folder again for that.",
     "failed": {
       "client": "cli",
@@ -231,6 +237,7 @@
   },
   {
     "id": "a-folder-that-fills-up",
+    "title": "New files arrive in a folder",
     "why": "New files are converted once each, also those that came while the network was away.",
     "failed": {
       "client": "cli",

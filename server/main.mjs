@@ -153,7 +153,7 @@ const answer = async (req, res) => {
 
   if (!isControl && isAtOnce(faults, req.method, path))
     req.url = req.url.replace(/([?&])wait=\d+&?/, "$1").replace(/[?&]$/, "");
-  if (fault?.do === "ignore_range") delete req.headers.range;
+  if (["ignore_range", "pack"].includes(fault?.do)) delete req.headers.range;
   const { bytes, size } = await readAll(req, MOST_IN_ONE_REQUEST);
   Object.assign(call, { body_size: size, body_sha256: size ? sha(bytes) : null });
   if (/json/.test(req.headers["content-type"] ?? "") && size && size < 65536) call.body = bytes.toString();

@@ -73,6 +73,7 @@ Then start `node suite/run.mjs`, which takes the same options.
 ```json
 {
   "id": "start-answer-lost-once",
+  "title": "The answer to a start gets lost",
   "why": "The job runs and is paid, but its answer never arrives. The next try must not pay again.",
   "failed": { "client": "node", "version": "1.7.0", "break": "no-repeat-key" },
   "faults": [{ "call": "start", "do": "drop_answer" }],

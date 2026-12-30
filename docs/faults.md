@@ -70,5 +70,7 @@ The kinds of `call`: `any`, `start`, `read`, `list`, `cancel`, `delete`, `upload
 | `broken_json`     | Half of the JSON                                              | `text` for any other body                                                       |
 | `endless`         | The answer never ends                                         | `first`                                                                         |
 | `change_answer`   | The answer has other values or headers                        | `set`: `{"outputs.0.size": 5}`, `headers`; `null` takes a header away           |
+| `only_a_part`     | 206 with the rest of a file, although all of it was asked for | `from_byte` (1)                                                                 |
+| `pack`            | All of it is packed with gzip, although nobody asked for that | `damaged`: one byte is another one (`false`)                                    |
 
 A field that a fault does not know is refused, so a slip never looks like a client that copes.

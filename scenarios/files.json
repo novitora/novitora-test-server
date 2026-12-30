@@ -1,6 +1,7 @@
 [
   {
     "id": "download-stops-in-the-middle",
+    "title": "The download stops in the middle",
     "why": "It goes on where it stopped, and the file is whole.",
     "failed": {
       "client": "node",
@@ -38,6 +39,7 @@
   },
   {
     "id": "download-stops-and-nobody-knows-its-size",
+    "title": "The download stops, and its size was never told",
     "why": "An answer without a length ends like one that is done. The job says how big the result is.",
     "failed": {
       "client": "node",
@@ -72,7 +74,8 @@
   },
   {
     "id": "download-in-pieces-stops-in-the-middle",
-    "why": "The same when the answer comes in chunks.",
+    "title": "A download in chunks stops in the middle",
+    "why": "It goes on where it stopped, also when the answer comes in chunks.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -106,6 +109,7 @@
   },
   {
     "id": "download-stops-before-its-last-byte",
+    "title": "The last byte is missing",
     "why": "One byte less is not the file.",
     "failed": {
       "client": "node",
@@ -140,6 +144,7 @@
   },
   {
     "id": "download-stops-after-every-byte",
+    "title": "The download stops after every byte",
     "why": "It must end, and leave nothing that looks like a result.",
     "failed": {
       "client": "node",
@@ -173,6 +178,7 @@
   },
   {
     "id": "download-never-gets-through-and-an-older-file-is-there",
+    "title": "The download never works, and there is an older file",
     "why": "The good old file is still there afterwards.",
     "failed": {
       "client": "node",
@@ -206,6 +212,7 @@
   },
   {
     "id": "a-zip-stops-and-nobody-knows-its-size",
+    "title": "A ZIP stops in the middle",
     "why": "The ZIP of several files has no size in the job. Half of it must not be saved as if it were all.",
     "failed": {
       "client": "node",
@@ -237,6 +244,7 @@
   },
   {
     "id": "a-zip-is-cut-and-its-size-with-it",
+    "title": "A ZIP is cut, and the size fits what is left",
     "why": "Something on the way cuts the ZIP and names the size of what is left. A ZIP says itself whether it is whole.",
     "failed": {
       "client": "node",
@@ -266,7 +274,39 @@
     }
   },
   {
+    "id": "a-zip-without-its-last-bytes",
+    "title": "A ZIP without its last bytes",
+    "why": "The mark at the end of a ZIP is still there, and what follows it is cut. Who looks for the mark alone saves it.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0"
+    },
+    "files": {
+      "book.pdf": "8-pages"
+    },
+    "faults": [
+      {
+        "call": "download",
+        "do": "wrong_size",
+        "by": -10,
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "book.pdf",
+      "to": "png",
+      "save_to": "out/pages.zip"
+    },
+    "expect": {
+      "ends": "error",
+      "saved": "nothing",
+      "within_ms": 40000
+    }
+  },
+  {
     "id": "a-web-page-instead-of-the-result",
+    "title": "A web page comes instead of the result",
     "why": "The sign-in page of a hotel is not a PDF.",
     "failed": {
       "client": "node",
@@ -296,7 +336,8 @@
   },
   {
     "id": "a-web-page-instead-of-the-job",
-    "why": "Not a job, not a crash: an error that says what came.",
+    "title": "A web page comes instead of the job",
+    "why": "The caller gets no job and no crash, but an error that says what came.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -327,7 +368,8 @@
   },
   {
     "id": "a-web-page-instead-of-the-account",
-    "why": "The same for a call that starts nothing.",
+    "title": "A web page comes instead of the account",
+    "why": "A call that starts nothing also ends in an error that says what came.",
     "failed": {
       "client": "node",
       "version": "0.0.0-development"
@@ -351,6 +393,7 @@
   },
   {
     "id": "no-answer-where-a-job-should-be",
+    "title": "An empty answer comes instead of the job",
     "why": "An answer without a word is no job. The error is one of ours, and the start may be repeated.",
     "failed": {
       "client": "node",
@@ -382,6 +425,7 @@
   },
   {
     "id": "a-name-that-no-disk-takes",
+    "title": "A file name that no disk takes",
     "why": "The job is paid, so its result is saved, whatever its name holds.",
     "failed": {
       "client": "node",
@@ -426,6 +470,7 @@
   },
   {
     "id": "the-job-does-not-list-its-result",
+    "title": "The job does not list its result",
     "why": "The link says that there is a result. Nobody may hear that all is done, and find no file.",
     "failed": {
       "client": "cli",
@@ -469,7 +514,58 @@
     }
   },
   {
+    "id": "a-list-that-is-none",
+    "title": "The list of results is no list",
+    "why": "The results are asked for, and what comes is no list. The job is paid, so somebody has to hear how to get it.",
+    "failed": {
+      "client": "cli",
+      "version": "1.5.2"
+    },
+    "only": ["cli"],
+    "files": {
+      "invoice.docx": ""
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "change_answer",
+        "times": 0,
+        "set": {
+          "outputs": []
+        }
+      },
+      {
+        "call": "read",
+        "do": "change_answer",
+        "times": 0,
+        "set": {
+          "outputs": []
+        }
+      },
+      {
+        "call": "GET /v1/jobs/*/outputs",
+        "do": "change_answer",
+        "times": 0,
+        "set": {
+          "data": null
+        }
+      }
+    ],
+    "run": {
+      "args": ["convert", "invoice.docx", "--to", "pdf", "--out", "out/"]
+    },
+    "expect": {
+      "ends": "error",
+      "starts": 1,
+      "jobs_paid": 1,
+      "saved": "nothing",
+      "says": ["This came instead of a list", "Get the result with: novitora jobs wait job_\\w+"],
+      "within_ms": 20000
+    }
+  },
+  {
     "id": "a-web-page-once-while-waiting",
+    "title": "A web page comes once during the wait",
     "why": "The network signs in again, and the job goes on.",
     "failed": {
       "client": "python",
@@ -505,6 +601,7 @@
   },
   {
     "id": "fewer-bytes-than-were-told",
+    "title": "Fewer bytes come than were announced",
     "why": "The server says 10 more than it sends.",
     "failed": {
       "client": "node",
@@ -536,7 +633,8 @@
   },
   {
     "id": "the-job-names-another-size",
-    "why": "What came is not what the job says.",
+    "title": "The size does not fit the job",
+    "why": "What came is not as long as the job says, so it is not the result.",
     "failed": {
       "client": "node",
       "version": "0.0.0-development"
@@ -577,6 +675,7 @@
   },
   {
     "id": "the-file-changes-during-the-download",
+    "title": "The file changes during the download",
     "why": "The second half of another file does not fit the first half of this one.",
     "failed": {
       "client": "node",
@@ -614,7 +713,49 @@
     }
   },
   {
+    "id": "the-rest-comes-packed-and-damaged",
+    "title": "The rest of a file comes damaged",
+    "why": "After a break the file comes packed, and its checksum does not fit. What was unpacked by then must not be joined with a later answer.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.5"
+    },
+    "files": {
+      "invoice.docx": "300000-bytes"
+    },
+    "faults": [
+      {
+        "call": "download",
+        "do": "cut",
+        "after_bytes": 100000
+      },
+      {
+        "call": "download",
+        "nth": 2,
+        "do": "pack",
+        "damaged": true
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "starts": 1,
+      "jobs_paid": 1,
+      "calls": {
+        "download": [2]
+      },
+      "saved": "nothing",
+      "within_ms": 40000
+    }
+  },
+  {
     "id": "a-server-that-cannot-go-on",
+    "title": "The server cannot go on with a download",
     "why": "It sends the whole file again instead of the rest. The first part must not stand there twice.",
     "failed": {
       "client": "node",
@@ -653,6 +794,7 @@
   },
   {
     "id": "the-link-has-run-out",
+    "title": "The link to the result has run out",
     "why": "The error says so, and the job is not made again.",
     "failed": {
       "client": "node",
@@ -683,6 +825,7 @@
   },
   {
     "id": "a-full-disk",
+    "title": "The disk is full",
     "why": "The result does not fit. Nothing half stays, and the job is not lost.",
     "failed": {
       "client": "node",
@@ -710,6 +853,7 @@
   },
   {
     "id": "more-than-4-gb",
+    "title": "A file of more than 4 GB",
     "why": "A file that a 32-bit number cannot count was once sent as its first ten bytes.",
     "failed": {
       "client": "node",
@@ -734,6 +878,7 @@
   },
   {
     "id": "a-file-over-20-mb",
+    "title": "A file of more than 20 MB",
     "why": "A big file goes on its own way. The answers get lost there too, and it arrives once and whole.",
     "failed": {
       "client": "node",
@@ -771,6 +916,7 @@
   },
   {
     "id": "a-file-in-several-parts",
+    "title": "A file that is sent in parts",
     "why": "Over 90 MB a file goes in parts, several at a time. Put together they are the same file.",
     "failed": {
       "client": "node",
@@ -805,6 +951,7 @@
   },
   {
     "id": "a-file-arrives-whole",
+    "title": "A file is sent",
     "why": "What the job read is as long as what lies on the disk.",
     "failed": {
       "client": "node",
@@ -833,6 +980,7 @@
   },
   {
     "id": "an-empty-file",
+    "title": "An empty file",
     "why": "It is refused, and says so.",
     "failed": {
       "client": "node",
@@ -857,6 +1005,7 @@
   },
   {
     "id": "a-file-that-is-not-there",
+    "title": "A file that is not there",
     "why": "A slip in a path is told at once, without a call.",
     "failed": {
       "client": "node",
@@ -882,7 +1031,8 @@
   },
   {
     "id": "a-folder-that-is-not-there",
-    "why": "It is made.",
+    "title": "A folder that is not there",
+    "why": "The folder for the results is made.",
     "failed": {
       "client": "node",
       "version": "0.0.0-development"
@@ -904,7 +1054,8 @@
   },
   {
     "id": "several-files-come-as-a-zip",
-    "why": "Several results in one ZIP.",
+    "title": "A job with several results",
+    "why": "They come together, in one ZIP.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -934,7 +1085,8 @@
   },
   {
     "id": "a-zip-is-no-picture",
-    "why": "Under the name page.png nobody could open it.",
+    "title": "A ZIP where one picture was expected",
+    "why": "Under the name page.png nobody could open a ZIP.",
     "failed": {
       "client": "node",
       "version": "0.0.0-development"
@@ -956,7 +1108,8 @@
   },
   {
     "id": "several-files-one-by-one",
-    "why": "Each result on its own.",
+    "title": "Several results, saved one by one",
+    "why": "Each result becomes a file of its own.",
     "failed": {
       "client": "node",
       "version": "0.0.0-development"
@@ -981,8 +1134,9 @@
     }
   },
   {
-    "id": "a-file-sent-once-for-two-jobs",
-    "why": "An uploaded file is named by its id.",
+    "id": "a-file-that-is-sent-before-its-job",
+    "title": "The file is sent before its job",
+    "why": "The job names it by its id, and the file is not sent a second time.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -1010,6 +1164,7 @@
   },
   {
     "id": "results-that-differ-only-in-case",
+    "title": "Two names that differ only in capital letters",
     "why": "On macOS and Windows a.pdf and A.pdf are one file. It is said before anything is paid.",
     "failed": {
       "client": "cli",
@@ -1038,6 +1193,7 @@
   },
   {
     "id": "a-result-never-replaces-a-source",
+    "title": "The result would replace the source",
     "why": "With --overwrite and the same format the picture itself would be gone.",
     "failed": {
       "client": "cli",
@@ -1061,7 +1217,8 @@
   },
   {
     "id": "a-workflow-never-replaces-a-source",
-    "why": "The same in the Action, with the folder of the sources as the output.",
+    "title": "The result of a workflow would replace the source",
+    "why": "With the folder of the sources as the output, the Action would write over the sources.",
     "failed": {
       "client": "action",
       "version": "v1",
@@ -1085,7 +1242,8 @@
   },
   {
     "id": "odd-names",
-    "why": "Parentheses, spaces and a dash in front are ordinary names.",
+    "title": "File names with spaces, parentheses and dashes",
+    "why": "Parentheses, spaces and a dash in front belong to ordinary names.",
     "failed": {
       "client": "cli",
       "version": "1.1.2",
@@ -1108,6 +1266,7 @@
   },
   {
     "id": "a-folder-name-with-one-file-in-it",
+    "title": "A folder for a single file",
     "why": "--out small is a folder for one file as well as for two.",
     "failed": {
       "client": "cli",
@@ -1129,7 +1288,8 @@
   },
   {
     "id": "every-flag-of-the-command",
-    "why": "Options by name, from the environment, as JSON, and a file for another field.",
+    "title": "Every option of the command",
+    "why": "Options come by name, from the environment and as JSON, and a file can go into another field.",
     "failed": {
       "client": "cli",
       "version": "1.1.2",
@@ -1215,6 +1375,7 @@
   },
   {
     "id": "one-job-for-several-files",
+    "title": "One job for several files",
     "why": "--together makes one PDF of many pictures, --each saves every file of a job on its own.",
     "failed": {
       "client": "cli",
@@ -1247,8 +1408,9 @@
     }
   },
   {
-    "id": "start-now-and-fetch-later",
-    "why": "--no-wait prints the id, and `jobs wait` saves the result.",
+    "id": "start-now-and-do-not-wait",
+    "title": "Start a job without waiting for it",
+    "why": "--no-wait prints the id at once and saves nothing.",
     "failed": {
       "client": "cli",
       "version": "1.1.2",
@@ -1296,6 +1458,7 @@
   },
   {
     "id": "every-input-of-the-action",
+    "title": "Every input of the Action",
     "why": "Each input reaches the API.",
     "failed": {
       "client": "action",
@@ -1372,8 +1535,126 @@
     }
   },
   {
+    "id": "a-workflow-that-finds-no-files",
+    "title": "A workflow finds no files",
+    "why": "That is a mistake, unless the workflow says that it can happen. Nothing is paid either way.",
+    "failed": {
+      "client": "action",
+      "version": "v1.1.6"
+    },
+    "only": ["action"],
+    "run": {
+      "inputs": {
+        "files": "letters/*.docx",
+        "to": "pdf",
+        "if-no-files-found": "ignore"
+      }
+    },
+    "then": [
+      {
+        "run": {
+          "inputs": {
+            "files": "letters/*.docx",
+            "to": "pdf",
+            "if-no-files-found": "warn"
+          }
+        }
+      },
+      {
+        "run": {
+          "inputs": {
+            "files": "letters/*.docx",
+            "to": "pdf"
+          }
+        }
+      }
+    ],
+    "expect": {
+      "ends": "error",
+      "exits": [0, 0, 2],
+      "starts": 0,
+      "jobs": 0,
+      "first_run": {
+        "never_says": "::warning"
+      },
+      "says": "::warning",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "a-workflow-without-a-key",
+    "title": "A workflow has no key",
+    "why": "A pull request from a fork gets no secrets. A workflow can leave the work out then, and must say so.",
+    "failed": {
+      "client": "action",
+      "version": "v1.1.6"
+    },
+    "only": ["action"],
+    "files": {
+      "invoice.docx": ""
+    },
+    "client": {
+      "api_key": ""
+    },
+    "run": {
+      "inputs": {
+        "files": "invoice.docx",
+        "to": "pdf",
+        "without-key": "skip"
+      }
+    },
+    "then": [
+      {
+        "run": {
+          "inputs": {
+            "files": "invoice.docx",
+            "to": "pdf"
+          }
+        }
+      }
+    ],
+    "expect": {
+      "ends": "error",
+      "exits": [0, 2],
+      "all_calls": 0,
+      "saved": "nothing",
+      "says": "Nothing was converted, because there is no API key",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "a-workflow-without-the-cache-it-asks-for",
+    "title": "There is no cache",
+    "why": "The cache only saves work. Without it everything is made as usual, and the log says why it was not faster.",
+    "failed": {
+      "client": "action",
+      "version": "v1.1.6"
+    },
+    "only": ["action"],
+    "files": {
+      "invoice.docx": ""
+    },
+    "run": {
+      "inputs": {
+        "files": "invoice.docx",
+        "to": "pdf",
+        "cache": "true",
+        "output-dir": "out"
+      }
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "says": "There is no cache here",
+      "within_ms": 20000
+    }
+  },
+  {
     "id": "every-other-command",
-    "why": "The commands beside convert and run, each with its flags.",
+    "title": "Every other command",
+    "why": "The commands beside convert and run work, each with its flags.",
     "failed": {
       "client": "cli",
       "version": "1.1.2",
@@ -1451,7 +1732,72 @@
     }
   },
   {
+    "id": "a-key-that-is-kept-here",
+    "title": "A key is kept on this computer",
+    "why": "The commands use it until somebody signs out. No command shows it, and signing out leaves nothing behind.",
+    "failed": {
+      "client": "cli",
+      "version": "1.5.3"
+    },
+    "only": ["cli"],
+    "files": {
+      "invoice.docx": ""
+    },
+    "env": {
+      "HOME": "."
+    },
+    "client": {
+      "api_key": ""
+    },
+    "run": {
+      "args": ["login", "--key-stdin", "--no-keychain"],
+      "stdin": "nvt_live_eu_demo\n"
+    },
+    "then": [
+      {
+        "run": {
+          "args": ["whoami"]
+        }
+      },
+      {
+        "run": {
+          "args": ["whoami", "--json"]
+        }
+      },
+      {
+        "run": {
+          "args": ["convert", "invoice.docx", "--to", "pdf", "--out", "out/"]
+        }
+      },
+      {
+        "run": {
+          "args": ["logout"]
+        }
+      },
+      {
+        "run": {
+          "args": ["whoami"]
+        }
+      }
+    ],
+    "expect": {
+      "ends": "error",
+      "exits": [0, 0, 0, 0, 0, 2],
+      "json": [2],
+      "first_run": {
+        "never_says": "No keychain took it"
+      },
+      "says": "a key kept in a file",
+      "never_says": "nvt_live_eu_demo",
+      "starts": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 15000
+    }
+  },
+  {
     "id": "every-answer-as-json",
+    "title": "Every answer as JSON",
     "why": "A program reads the answers of the command, so each of them is JSON when it asks for that.",
     "failed": {
       "client": "cli",
@@ -1511,6 +1857,7 @@
   },
   {
     "id": "a-job-is-stopped",
+    "title": "A job is stopped",
     "why": "Whoever stops a job hears whether it has stopped.",
     "failed": {
       "client": "cli",
@@ -1542,6 +1889,102 @@
       "says": ["canceled"],
       "saved": "nothing",
       "within_ms": 15000
+    }
+  },
+  {
+    "id": "only-a-part-comes",
+    "title": "Only the end of a file comes",
+    "why": "The rest of a file ends like all of it. Nobody asked for a part, so it is no result.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0"
+    },
+    "files": {
+      "book.pdf": "8-pages"
+    },
+    "faults": [
+      {
+        "call": "download",
+        "do": "only_a_part",
+        "from_byte": 100,
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "book.pdf",
+      "to": "png",
+      "save_to": "out/pages.zip"
+    },
+    "expect": {
+      "ends": "error",
+      "saved": "nothing",
+      "within_ms": 40000
+    }
+  },
+  {
+    "id": "a-packed-result",
+    "title": "The result comes packed with gzip",
+    "why": "Something on the way packs the result with gzip. What is saved is the result, and not what was packed.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0"
+    },
+    "files": {
+      "invoice.docx": "300000-bytes"
+    },
+    "faults": [
+      {
+        "call": "download",
+        "do": "pack",
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "a-packed-result-with-a-wrong-sum",
+    "title": "A packed result with a wrong checksum",
+    "why": "Only the end of packed bytes tells whether they were right, and by then they are on the disk.",
+    "failed": {
+      "client": "python",
+      "version": "1.7.0",
+      "break": "a-wrong-sum-is-the-end-in-python"
+    },
+    "files": {
+      "invoice.docx": "300000-bytes"
+    },
+    "faults": [
+      {
+        "call": "download",
+        "do": "pack",
+        "damaged": true,
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "saved": "nothing",
+      "within_ms": 40000
     }
   }
 ]

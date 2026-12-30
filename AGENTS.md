@@ -25,6 +25,7 @@ package has to survive (`scenarios/`, `drivers/`, `suite/`). Plain Node.js, no d
 - **The server is reached from this machine only,** and no web page of another machine gets an answer.
 - **Only what the API says:** the server knows the API from the answers in `server/api/`. What none of them says stands in
   `server/api/own.json`, written by hand. Never edit the copies.
+- **A new scenario has a `title` and a `why`** in plain words that make sense alone, without the scenario beside it.
 - **A new scenario is red first.** Break a published package in `breaks.json`, or name the version that fails, and write
   it into `failed`. Read why it is red: a wrong address or a crash of the driver counts for nothing.
 - **A check that is not known is a mistake,** never skipped (`suite/judge.mjs`). The same holds for the fields of a fault.

@@ -7,6 +7,7 @@
 // `call` is one of KINDS, or a method and a path with stars: "GET /v1/jobs/*". `nth` counts from the moment the fault was
 // sent, `times: 0` means from then on, and `for_ms` for so long after the first one. `before: true` lets it happen before
 // any work is done; otherwise the server does what it was asked and only the answer goes wrong. docs/faults.md has the list.
+import { gzipSync } from "node:zlib";
 import { Fail } from "./errors.mjs";
 
 /** What a client does, whatever the address of it is. */
@@ -53,6 +54,8 @@ const TAKES = {
   broken_json: ["text"],
   endless: ["first"],
   change_answer: ["set", "headers"],
+  only_a_part: ["from_byte"],
+  pack: ["damaged"],
 };
 /** What the values may be, whichever fault takes them. */
 const atLeast = (least) => [(v) => Number.isInteger(v) && v >= least, `a whole number from ${least}`];
@@ -60,6 +63,7 @@ const aText = [(v) => typeof v === "string", "a text"];
 const anObject = [(v) => v !== null && typeof v === "object" && !Array.isArray(v), "an object"];
 const VALUES = {
   before: [(v) => typeof v === "boolean", "true or false"],
+  damaged: [(v) => typeof v === "boolean", "true or false"],
   status: [(v) => Number.isInteger(v) && v >= 200 && v <= 599, "a number from 200 to 599"],
   size: [(v) => ["known", "unknown", "chunks"].includes(v), '"known", "unknown" or "chunks"'],
   by: [Number.isInteger, "a whole number"],
@@ -215,6 +219,26 @@ export const spoil = (fault, answer) => {
         body = Buffer.from(JSON.stringify(value));
       }
       return withHeaders({ ...answer, body }, fault.headers);
+    }
+    case "only_a_part": {
+      const { from_byte: from = 1 } = fault;
+      if (answer.status !== 200) return answer;
+      const headers = { "content-range": `bytes ${from}-${answer.body.length - 1}/${answer.body.length}` };
+      return withHeaders(
+        { ...answer, status: 206, body: answer.body.subarray(from) },
+        { ...headers, "content-length": null },
+      );
+    }
+    case "pack": {
+      if (answer.status !== 200 || !answer.body.length) return answer;
+      let body = gzipSync(answer.body);
+      if (fault.damaged) {
+        const other = Buffer.from(answer.body);
+        other[other.length >> 1] ^= 1;
+        // The last eight bytes are a sum of what was packed, and its size: here those of the right file.
+        body = Buffer.concat([gzipSync(other).subarray(0, -8), body.subarray(-8)]);
+      }
+      return withHeaders({ ...answer, body }, { "content-encoding": "gzip", "content-length": null });
     }
     case "other_bytes": {
       const body = Buffer.from(answer.body);

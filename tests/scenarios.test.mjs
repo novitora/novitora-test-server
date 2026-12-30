@@ -11,15 +11,19 @@ import { cannot, scenarios, whyNot } from "../suite/scenarios.mjs";
 const read = (path) => JSON.parse(readFileSync(join(import.meta.dirname, "..", path), "utf8"));
 const all = scenarios();
 const ids = new Set(all.map(({ id }) => id));
+const PLAIN_WORDS = /^(?!.*(?:\/\/|\bwww\.))[\p{L}\p{N} .,;:'"`()\-+/%!?=…]{1,300}$/iu;
 const { breaks } = read("breaks.json");
 /** The small disk is there in the container alone. */
 const why = (one, client) => whyNot({ ...one, needs: one.needs?.filter((need) => need !== "a small disk") }, client);
 
 test("every scenario has a name of its own, a reason, and something it expects", () => {
   assert.equal(ids.size, all.length);
-  for (const { id, why, expect } of all) {
+  for (const { id, title, why, expect } of all) {
     assert.match(id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
     assert.ok(why?.endsWith("."), `${id} says in a sentence why it matters`);
+    assert.match(title ?? "", /^[\p{Lu}\d].{1,78}[^\s.]$/u, `${id} has a title that a customer understands`);
+    // The public page shows both, and leaves out what is more than plain words.
+    for (const text of [title, why]) assert.match(text, PLAIN_WORDS, `${id}: "${text}" is plain words, without a link`);
     assert.ok(Object.keys(expect ?? {}).length, `${id} expects something`);
     assert.ok(expect.within_ms, `${id} says how long it may take`);
   }

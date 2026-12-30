@@ -7,6 +7,7 @@ import http from "node:http";
 import { networkInterfaces } from "node:os";
 import { join } from "node:path";
 import { after, before, beforeEach, test } from "node:test";
+import { inflateRawSync } from "node:zlib";
 
 const KEY = { authorization: "Bearer nvt_live_eu_demo" };
 let child;
@@ -72,6 +73,44 @@ test("a redirect leads where the fault says", async () => {
   const { status, headers } = await account();
   assert.equal(status, 307);
   assert.equal(headers.get("location"), "/v1/elsewhere");
+});
+
+test("a part of an answer says which part it is, and a packed one that it is packed", async () => {
+  const whole = await (await account()).text();
+  await fault({ call: "account", do: "only_a_part", from_byte: 5 });
+  const part = await account();
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get("content-range"), `bytes 5-${whole.length - 1}/${whole.length}`);
+  assert.equal(await part.text(), whole.slice(5));
+  await fault({ call: "account", do: "pack" });
+  const packed = await account();
+  assert.equal(packed.headers.get("content-encoding"), "gzip");
+  assert.equal(await packed.text(), whole);
+  await fault({ call: "account", do: "pack", damaged: true });
+  await assert.rejects(account().then((answer) => answer.text()));
+  // Whoever does not look at the checksum gets as many bytes as before, and one of them is wrong.
+  // It is the whole file, also for who asks for the rest of it.
+  const right = Buffer.from(await (await fetch(`${address}/_sample/invoice.pdf`)).arrayBuffer());
+  const ranged = { headers: { range: "bytes=5-" } };
+  assert.equal((await fetch(`${address}/_sample/invoice.pdf`, ranged)).status, 206);
+  await fault({ call: "GET /_sample/*", do: "pack", damaged: true });
+  const { status, bytes } = await new Promise((done, fail) => {
+    http
+      .get(`${address}/_sample/invoice.pdf`, ranged, async (response) => {
+        const parts = [];
+        for await (const part of response) parts.push(part);
+        done({ status: response.statusCode, bytes: Buffer.concat(parts) });
+      })
+      .on("error", fail);
+  });
+  assert.equal(status, 200);
+  const unpacked = inflateRawSync(bytes.subarray(10));
+  assert.equal(unpacked.length, right.length);
+  assert.equal(unpacked.filter((byte, at) => byte !== right[at]).length, 1);
+  await fault({ call: "HEAD /_sample/*", do: "pack" });
+  const head = await fetch(`${address}/_sample/invoice.pdf`, { method: "HEAD" });
+  assert.equal(head.headers.get("content-encoding"), null);
+  assert.equal(head.headers.get("content-length"), `${right.length}`);
 });
 
 test("a changed answer changes nothing else in the server", async () => {

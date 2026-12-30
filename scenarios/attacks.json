@@ -1,6 +1,7 @@
 [
   {
     "id": "a-result-named-like-a-way-out",
+    "title": "A result named like a path",
     "why": "The name of a result comes from the server, and must not choose the folder.",
     "failed": {
       "client": "node",
@@ -43,6 +44,7 @@
   },
   {
     "id": "a-redirect-leads-away",
+    "title": "A redirect to another server",
     "why": "Whoever follows it takes the key to wherever it leads.",
     "failed": {
       "client": "node",
@@ -76,6 +78,7 @@
   },
   {
     "id": "a-link-gets-no-key",
+    "title": "The link of a result leads to another server",
     "why": "The link of a result works for everybody. It may lead to another server, which must not see the key.",
     "failed": {
       "client": "node",
@@ -104,6 +107,7 @@
   },
   {
     "id": "printing-the-client",
+    "title": "A program prints the client",
     "why": "A client that is printed or logged does not show its key.",
     "failed": {
       "client": "node",
@@ -120,6 +124,7 @@
   },
   {
     "id": "printing-an-error",
+    "title": "A program prints an error",
     "why": "An error report has the key nowhere: not in the message, not in a variable on the way.",
     "failed": {
       "client": "python",
@@ -149,6 +154,7 @@
   },
   {
     "id": "a-key-with-a-line-break",
+    "title": "A key with a line break",
     "why": "Copied with the line break behind it. It is mended or refused at once, and never quoted.",
     "failed": {
       "client": "node",
@@ -172,6 +178,7 @@
   },
   {
     "id": "an-id-that-is-a-way-up",
+    "title": "An id that is a path",
     "why": "`..` as an id would call another address.",
     "failed": {
       "client": "node",
@@ -192,6 +199,7 @@
   },
   {
     "id": "an-empty-id",
+    "title": "An empty id",
     "why": "An empty id would list every job.",
     "failed": {
       "client": "node",
@@ -212,7 +220,8 @@
   },
   {
     "id": "text-is-never-a-path",
-    "why": "The address that a visitor types must not send a file of the server.",
+    "title": "A visitor types a path instead of a link",
+    "why": "What a visitor types as an address must not send a file of the server.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -238,6 +247,7 @@
   },
   {
     "id": "a-link-lies-where-the-result-goes",
+    "title": "A symbolic link lies where the result goes",
     "why": "In a folder that others can write to, a symbolic link could lead to any file of this user.",
     "failed": {
       "client": "node",
@@ -262,6 +272,7 @@
   },
   {
     "id": "no-link-in-the-log",
+    "title": "The link of a result in a log",
     "why": "The link of a result needs no key, so whoever reads the log could open it.",
     "failed": {
       "client": "python",
@@ -288,6 +299,7 @@
   },
   {
     "id": "colours-in-a-message",
+    "title": "Control characters in a message",
     "why": "What the server says must not steer the terminal.",
     "failed": {
       "client": "cli",
@@ -321,6 +333,7 @@
   },
   {
     "id": "an-answer-without-an-end",
+    "title": "An answer without an end",
     "why": "It is given up when its time is over, not when the memory is.",
     "failed": {
       "client": "node",
@@ -355,6 +368,7 @@
   },
   {
     "id": "half-an-address",
+    "title": "A base address without its host",
     "why": "A base address without its host would be the real API in some client.",
     "failed": {
       "client": "node",
@@ -371,6 +385,62 @@
       "ends": "error",
       "is_ours": true,
       "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "a-kept-key-goes-to-its-own-address",
+    "title": "A kept key goes only to its own address",
+    "why": "A setting with another address must not be enough to get it. Nothing at all is sent there.",
+    "failed": {
+      "client": "cli",
+      "version": "1.5.3"
+    },
+    "only": ["cli"],
+    "files": {
+      "invoice.docx": ""
+    },
+    "env": {
+      "HOME": "."
+    },
+    "client": {
+      "api_key": ""
+    },
+    "run": {
+      "args": ["login", "--key-stdin", "--no-keychain"],
+      "stdin": "nvt_live_eu_demo\n"
+    },
+    "then": [
+      {
+        "client": {
+          "api_key": "",
+          "base_url_ends": "/elsewhere"
+        },
+        "run": {
+          "args": ["whoami"]
+        }
+      },
+      {
+        "client": {
+          "api_key": "",
+          "base_url_ends": "/elsewhere"
+        },
+        "run": {
+          "args": ["convert", "invoice.docx", "--to", "pdf"]
+        }
+      },
+      {
+        "run": {
+          "args": ["logout"]
+        }
+      }
+    ],
+    "expect": {
+      "ends": "ok",
+      "exits": [0, 2, 2, 0],
+      "never_says": "nvt_live_eu_demo",
+      "all_calls": 1,
+      "saved": "nothing",
       "within_ms": 15000
     }
   }

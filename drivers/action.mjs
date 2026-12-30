@@ -72,6 +72,8 @@ const child = spawn(process.execPath, [join(HOME, "dist", "index.mjs")], {
     ...files,
     ...Object.fromEntries(Object.entries(inputs).map(([name, value]) => [`INPUT_${name.toUpperCase()}`, value])),
     GITHUB_WORKSPACE: process.cwd(),
+    // The folder of a runner for what is thrown away after the job.
+    RUNNER_TEMP: place,
     GITHUB_ACTIONS: "true",
     GITHUB_ACTION_REF: "v1",
   },

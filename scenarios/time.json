@@ -1,7 +1,8 @@
 [
   {
     "id": "silent-start",
-    "why": "A server that takes the call and never answers.",
+    "title": "The server never answers a start",
+    "why": "It takes the call and says nothing. The time limit has to end that.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -36,7 +37,8 @@
   },
   {
     "id": "silent-start-with-the-usual-limit",
-    "why": "The same with the time limit that everybody has.",
+    "title": "The server never answers, and nobody set a limit",
+    "why": "The time limit that everybody has ends the wait too.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -65,6 +67,7 @@
   },
   {
     "id": "silent-for-ever",
+    "title": "The server stays silent at every try",
     "why": "After three tries it is over, and the error leads on.",
     "failed": {
       "client": "node",
@@ -102,6 +105,7 @@
   },
   {
     "id": "silent-while-waiting",
+    "title": "The server goes silent during the wait",
     "why": "The longest wait holds, whatever the server does.",
     "failed": {
       "client": "node",
@@ -146,6 +150,7 @@
   },
   {
     "id": "a-start-answered-one-byte-a-second",
+    "title": "The answer to a start comes one byte a second",
     "why": "A byte now and then is not an answer. The limit is for the whole of it.",
     "failed": {
       "client": "node",
@@ -180,7 +185,8 @@
   },
   {
     "id": "a-status-answered-one-byte-a-second",
-    "why": "The same while the job is waited for.",
+    "title": "The state of a job comes one byte a second",
+    "why": "A byte now and then is not an answer. The limit is for the whole of it, also while the job is waited for.",
     "failed": {
       "client": "node",
       "version": "0.0.0-development"
@@ -222,6 +228,7 @@
   },
   {
     "id": "busy-for-4-seconds-while-waiting",
+    "title": "The API is busy for 4 seconds during the wait",
     "why": "The job is paid and goes on. A short break is no reason to give it up.",
     "failed": {
       "client": "node",
@@ -263,6 +270,7 @@
   },
   {
     "id": "busy-for-8-seconds-while-waiting",
+    "title": "The API is busy for 8 seconds during the wait",
     "why": "The job is paid and goes on. A short break is no reason to give it up.",
     "failed": {
       "client": "node",
@@ -303,6 +311,7 @@
   },
   {
     "id": "busy-for-20-seconds-while-waiting",
+    "title": "The API is busy for 20 seconds during the wait",
     "why": "The job is paid and goes on. A short break is no reason to give it up.",
     "failed": {
       "client": "node",
@@ -343,7 +352,8 @@
   },
   {
     "id": "no-connection-for-10-seconds-while-waiting",
-    "why": "The same when nobody answers at all.",
+    "title": "No connection for 10 seconds during the wait",
+    "why": "The job is paid and goes on, also when nobody answers at all for a while.",
     "failed": {
       "client": "node",
       "version": "0.0.0-development"
@@ -379,7 +389,8 @@
   },
   {
     "id": "come-back-in-2-seconds",
-    "why": "Not sooner than the server asks, and not much later.",
+    "title": "The server asks for a pause of 2 seconds",
+    "why": "The next try comes not sooner than the server asks, and not much later.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -413,7 +424,8 @@
   },
   {
     "id": "come-back-at-a-time",
-    "why": "The other way to say it: a date.",
+    "title": "The server names the time for the next try",
+    "why": "A server can say it with a date instead of a number of seconds.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -447,6 +459,7 @@
   },
   {
     "id": "come-back-in-2-minutes",
+    "title": "The server asks for a pause of 2 minutes",
     "why": "Nobody wants a call that sleeps for minutes. The caller decides.",
     "failed": {
       "client": "node",
@@ -479,7 +492,8 @@
   },
   {
     "id": "come-back-at-once",
-    "why": "A pause of 0 must not turn into a storm of tries.",
+    "title": "The server asks for a pause of 0 seconds",
+    "why": "That must not turn into a storm of tries.",
     "failed": {
       "client": "node",
       "version": "1.7.0"
@@ -512,8 +526,42 @@
     }
   },
   {
+    "id": "come-back-at-once-for-ever",
+    "title": "The server asks for a pause of 0 seconds again and again",
+    "why": "There are three tries, and then the caller hears of it.",
+    "failed": {
+      "client": "cli",
+      "version": "1.5.2"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "come_back_later",
+        "seconds": 0,
+        "before": true,
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "error": "RateLimitError",
+      "starts": 3,
+      "repeat_keys": 1,
+      "jobs": 0,
+      "saved": "nothing",
+      "within_ms": 20000
+    }
+  },
+  {
     "id": "come-back-in-the-past",
-    "why": "Nor a date that is over, or a word that is no number.",
+    "title": "The server names a time that is over",
+    "why": "A date in the past, or a word that is no number, must not turn into a storm of tries.",
     "failed": {
       "client": "node",
       "version": "1.7.0"
@@ -553,7 +601,8 @@
   },
   {
     "id": "the-pauses-between-the-tries",
-    "why": "Longer from try to try, never without a pause, and three tries in all.",
+    "title": "How long the pauses between tries are",
+    "why": "They get longer from try to try, are never left out, and there are three tries in all.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -590,6 +639,7 @@
   },
   {
     "id": "a-job-longer-than-the-longest-wait",
+    "title": "The job takes longer than the longest wait",
     "why": "The caller gets the job as it is, and it goes on.",
     "failed": {
       "client": "node",
@@ -631,7 +681,8 @@
   },
   {
     "id": "wait-by-the-id-alone",
-    "why": "Another program goes on with nothing but the id.",
+    "title": "Another program waits for the job",
+    "why": "It goes on with nothing but the id.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -666,6 +717,7 @@
   },
   {
     "id": "a-long-job-is-not-asked-for-all-the-time",
+    "title": "A long job",
     "why": "The API holds the answer until the job ends. Asking twice a second costs everybody.",
     "failed": {
       "client": "node",
@@ -702,6 +754,7 @@
   },
   {
     "id": "stop-in-the-middle",
+    "title": "The program stops the wait",
     "why": "Whoever stops a wait has to know which job goes on.",
     "failed": {
       "client": "node",
@@ -736,6 +789,7 @@
   },
   {
     "id": "a-time-limit-that-is-no-number",
+    "title": "A time limit that is no number",
     "why": "Such a value once became a limit of 1 ms. It is refused before anything is sent.",
     "failed": {
       "client": "node",
@@ -759,6 +813,7 @@
   },
   {
     "id": "a-time-limit-that-never-ends",
+    "title": "A time limit without an end",
     "why": "Such a value once became a limit of 1 ms. It is refused before anything is sent.",
     "failed": {
       "client": "node",
@@ -782,6 +837,7 @@
   },
   {
     "id": "a-time-limit-that-is-over-at-once",
+    "title": "A time limit of 0",
     "why": "Such a value once became a limit of 1 ms. It is refused before anything is sent.",
     "failed": {
       "client": "node",
@@ -805,6 +861,7 @@
   },
   {
     "id": "a-time-limit-that-is-over-before-it-begins",
+    "title": "A time limit below 0",
     "why": "Such a value once became a limit of 1 ms. It is refused before anything is sent.",
     "failed": {
       "client": "node",
@@ -828,6 +885,7 @@
   },
   {
     "id": "a-silent-download",
+    "title": "The download goes silent",
     "why": "A download that says nothing any more is given up after a minute, not never.",
     "failed": {
       "client": "node",

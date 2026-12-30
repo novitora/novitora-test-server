@@ -1,6 +1,7 @@
 [
   {
     "id": "start-answer-lost-once",
+    "title": "The answer to a start gets lost",
     "why": "The job runs and is paid. A second start would be paid again.",
     "failed": {
       "client": "node",
@@ -31,6 +32,7 @@
   },
   {
     "id": "start-answer-lost-every-time",
+    "title": "Every answer to a start gets lost",
     "why": "The job may run and nobody hears of it. The error has to carry the repeat key, or going on costs twice.",
     "failed": {
       "client": "node",
@@ -63,7 +65,8 @@
   },
   {
     "id": "go-on-after-every-answer-was-lost",
-    "why": "The guide says: make the same call again with the key of the error.",
+    "title": "The program goes on after every answer was lost",
+    "why": "The guide says: make the same call again with the repeat key from the error. That must not start a second job.",
     "failed": {
       "client": "node",
       "version": "0.0.0-development"
@@ -95,6 +98,7 @@
   },
   {
     "id": "go-on-after-the-download-broke",
+    "title": "The program goes on after the download broke",
     "why": "The job is done and paid, only its result did not come. The error has to lead to this job, or going on pays for a second one.",
     "failed": {
       "client": "node",
@@ -126,7 +130,8 @@
   },
   {
     "id": "go-on-after-the-download-of-a-batch-broke",
-    "why": "The same for all the jobs of a batch at once.",
+    "title": "The program goes on after the download of a batch broke",
+    "why": "All the jobs of the batch are done and paid. The error has to lead to them, or going on pays for each a second time.",
     "failed": {
       "client": "node",
       "version": "1.7.0"
@@ -167,6 +172,7 @@
   },
   {
     "id": "start-ends-in-500-after-the-work-began",
+    "title": "Error 500 after the work began",
     "why": "A 500 does not say that nothing was done.",
     "failed": {
       "client": "node",
@@ -197,7 +203,8 @@
   },
   {
     "id": "start-is-busy-twice",
-    "why": "425 and 503 say that nothing was done, so the call comes again.",
+    "title": "The API is busy twice in a row",
+    "why": "The errors 425 and 503 say that nothing was done, so the call comes again.",
     "failed": {
       "client": "node",
       "version": "0.0.0-development"
@@ -236,7 +243,8 @@
   },
   {
     "id": "start-fails-at-the-gateway",
-    "why": "502 and 524 come from in front of the API, which may have started the job.",
+    "title": "The start fails in front of the API",
+    "why": "The errors 502 and 524 come from in front of the API, which may have started the job.",
     "failed": {
       "client": "node",
       "version": "0.0.0-development"
@@ -279,7 +287,8 @@
   },
   {
     "id": "start-ends-in-408-and-520",
-    "why": "These two are as unclear as a lost answer, and the repeat key makes them safe.",
+    "title": "The start ends in error 408 or 520",
+    "why": "These errors are as unclear as a lost answer, and the repeat key makes them safe.",
     "failed": {
       "client": "node",
       "version": "0.0.0-development"
@@ -315,6 +324,7 @@
   },
   {
     "id": "repeats-switched-off",
+    "title": "Repeats are switched off",
     "why": "Whoever switches the repeats off sends everything once.",
     "failed": {
       "client": "node",
@@ -348,6 +358,7 @@
   },
   {
     "id": "no-credits",
+    "title": "There are no credits left",
     "why": "Asking again brings no credits. Nothing is repeated, and the message says what is wrong.",
     "failed": {
       "client": "node",
@@ -377,7 +388,8 @@
   },
   {
     "id": "wrong-key",
-    "why": "The same with a key that does not work.",
+    "title": "The key does not work",
+    "why": "Asking again does not mend a key. Nothing is repeated, and the message says what is wrong.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -410,6 +422,7 @@
   },
   {
     "id": "job-fails",
+    "title": "The job fails",
     "why": "A job that fails costs nothing, is not started again, and says why.",
     "failed": {
       "client": "node",
@@ -445,6 +458,7 @@
   },
   {
     "id": "same-work-twice",
+    "title": "The same program runs a second time",
     "why": "A program that is started again after it was done does not pay again.",
     "failed": {
       "client": "node",
@@ -470,7 +484,8 @@
   },
   {
     "id": "killed-while-waiting",
-    "why": "The machine goes down while the job runs. The next run picks the job up.",
+    "title": "The machine goes down during the wait",
+    "why": "The job goes on without the machine. The next run picks the job up.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -511,7 +526,8 @@
   },
   {
     "id": "killed-while-saving",
-    "why": "The machine goes down in the middle of a download. No half file stands under the name of the result.",
+    "title": "The machine goes down during the download",
+    "why": "No half file stands under the name of the result.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -549,7 +565,8 @@
   },
   {
     "id": "queue-hands-out-the-same-work-twice",
-    "why": "Two workers get the same message in the same moment.",
+    "title": "A queue hands out the same work twice",
+    "why": "Two workers get the same message in the same moment. It is paid once.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
@@ -579,6 +596,7 @@
   },
   {
     "id": "the-same-key-for-other-work",
+    "title": "One repeat key for two pieces of work",
     "why": "A repeat key that names two different pieces of work is a slip that has to be seen.",
     "failed": {
       "client": "node",
@@ -618,6 +636,7 @@
   },
   {
     "id": "start-of-a-batch-answer-lost",
+    "title": "The answer to the start of a batch gets lost",
     "why": "Up to a thousand jobs hang on this one answer.",
     "failed": {
       "client": "node",
@@ -651,6 +670,7 @@
   },
   {
     "id": "a-file-of-a-batch-fails",
+    "title": "One file of a batch fails",
     "why": "The others go on, and what failed is told by its place in the list.",
     "failed": {
       "client": "node",
@@ -686,6 +706,7 @@
   },
   {
     "id": "ctrl-c-while-waiting",
+    "title": "Somebody presses Ctrl-C during the wait",
     "why": "The job is paid. Whoever stops the command has to learn its id, and the next run picks it up.",
     "failed": {
       "client": "cli",
@@ -729,7 +750,8 @@
   },
   {
     "id": "place-of-the-result-is-taken",
-    "why": "Found out before anything is paid, not after.",
+    "title": "There is already a file with the name of the result",
+    "why": "This is found out before anything is paid, not after.",
     "failed": {
       "client": "cli",
       "version": "1.1.2",
@@ -755,6 +777,7 @@
   },
   {
     "id": "two-files-with-one-name",
+    "title": "Two results would get the same name",
     "why": "One of the two results would be lost. It is said before anything is paid.",
     "failed": {
       "client": "cli",
@@ -778,7 +801,8 @@
   },
   {
     "id": "two-files-with-one-name-in-a-workflow",
-    "why": "The same in the Action.",
+    "title": "Two results of a workflow would get the same name",
+    "why": "One of the two results would be lost. The Action says it before anything is paid.",
     "failed": {
       "client": "action",
       "version": "v1",
@@ -805,6 +829,7 @@
   },
   {
     "id": "the-same-work-once-more-on-purpose",
+    "title": "The same work once more, on purpose",
     "why": "With --again the work is done anew, and paid anew.",
     "failed": {
       "client": "cli",
@@ -836,7 +861,8 @@
   },
   {
     "id": "the-same-workflow-once-more-on-purpose",
-    "why": "The same in the Action.",
+    "title": "The same workflow once more, on purpose",
+    "why": "Whoever asks the Action to do the work anew gets it anew, and pays anew.",
     "failed": {
       "client": "action",
       "version": "v1",
@@ -873,6 +899,7 @@
   },
   {
     "id": "a-key-that-does-not-work-stops-a-folder",
+    "title": "The key does not work for a whole folder",
     "why": "With a wrong key no file can succeed. The rest of the folder is not sent.",
     "failed": {
       "client": "cli",
@@ -900,6 +927,114 @@
       "jobs": 0,
       "saved": "nothing",
       "within_ms": 10000
+    }
+  },
+  {
+    "id": "an-answer-that-nobody-can-read",
+    "title": "Half of the answer to a start is missing",
+    "why": "The job runs and is paid, but half of its answer is missing. The error has to carry the repeat key, or going on costs twice.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "the-key-is-not-on-the-error"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "broken_json",
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "error",
+      "error": "APIConnectionError",
+      "is_ours": true,
+      "has": ["repeat_key"],
+      "repeat_keys": 1,
+      "jobs": 1,
+      "saved": "nothing",
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "a-file-of-a-batch-cannot-be-sent",
+    "title": "One file of a batch cannot be sent",
+    "why": "The error is about one file, but whoever goes on repeats the batch. So it has the key of the batch, and not that of the file.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0",
+      "break": "the-first-key-stays-on-the-error"
+    },
+    "needs": ["batches", "repeat keys"],
+    "faults": [
+      {
+        "call": "upload",
+        "do": "status",
+        "status": 403,
+        "code": "permission_denied",
+        "times": 0
+      }
+    ],
+    "run": {
+      "tool": "compress-pdf",
+      "files": ["a.pdf", "b.pdf"],
+      "repeat_key": "order-42",
+      "do": ["batch"]
+    },
+    "expect": {
+      "ends": "error",
+      "is_ours": true,
+      "gives": {
+        "repeat_key": "order-42"
+      },
+      "starts": 0,
+      "jobs": 0,
+      "within_ms": 20000
+    }
+  },
+  {
+    "id": "a-delete-that-did-nothing",
+    "title": "The first try to delete a job is refused",
+    "why": "The first try was refused before anything happened, so a 404 to the second one says that there never was such a job.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0"
+    },
+    "needs": ["steps"],
+    "faults": [
+      {
+        "call": "delete",
+        "do": "status",
+        "status": 503,
+        "before": true
+      },
+      {
+        "call": "delete",
+        "nth": 2,
+        "do": "expired_link",
+        "before": true
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "do": ["run", "delete"]
+    },
+    "expect": {
+      "ends": "error",
+      "error": "NotFoundError",
+      "is_ours": true,
+      "calls": {
+        "delete": 2
+      },
+      "within_ms": 20000
     }
   }
 ]
