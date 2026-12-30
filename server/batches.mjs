@@ -7,15 +7,14 @@ import { DAY, FINAL, later, limitsOf, mostMade, newId, nextNumber, now, sleep } 
 import { cat, tools } from "./catalogue.mjs";
 import { clean } from "./check-body.mjs";
 import { err, Fail } from "./errors.mjs";
-import { alive, cut } from "./files.mjs";
-import { credits, end, main, pump, start } from "./jobs.mjs";
+import { alive } from "./files.mjs";
+import { checkFields, credits, end, main, notToday, pump, start } from "./jobs.mjs";
 import { onlyHttps, tellBatch } from "./webhooks.mjs";
 
 /** What stands beside `jobs`; everything else belongs into its entries. */
 const OF_THE_BATCH = ["webhook_url", "reference", "flow"];
-/** Beside `files` this is about the batch, not about each of its jobs. */
-const NOT_FOR_EACH = ["webhook_url", "reference"];
-const MOST = 1000;
+/** With these a start says what is wrong with it. The others are about the account, so they name no job. */
+const ABOUT_ONE_JOB = [409, 422];
 /** Codes that say something about a file. In a batch they end only the job of that file. */
 const ABOUT_A_FILE = new Set([
   "cannot_make_result",
@@ -34,56 +33,106 @@ const ABOUT_A_FILE = new Set([
   "unsupported_file",
 ]);
 
-/** The entries of a batch, each as if it had been sent alone. Refuses the whole of it when any of them is wrong. */
-export function readBatch(tool, body) {
-  const t = tools[tool];
-  if (!body || typeof body !== "object" || Array.isArray(body))
-    throw new Fail("invalid_request", "Send a JSON object.");
-  const given = Object.fromEntries(Object.entries(body).filter(([, value]) => value !== null && value !== ""));
-  const { files, jobs, ...rest } = given;
-  if (files === undefined && jobs === undefined)
-    throw new Fail("missing_option", 'A batch needs "files" or "jobs".', t.takes.has("file") ? "files" : "jobs");
-  if (files !== undefined && jobs !== undefined)
-    throw new Fail("invalid_option", '"files" does not go together with "jobs". Send one of them.', "jobs");
-  const name = files === undefined ? "jobs" : "files";
-  const list = given[name];
-  if (name === "files" && !(t.takes.has("file") && t.takes.size === 1) && tool !== "convert")
-    throw new Fail("unknown_option", `${tool} has no single file, so a batch of it takes "jobs".`, "files");
-  if (!Array.isArray(list)) throw new Fail("invalid_option", `"${name}" must be a list.`, name);
-  if (!list.length) throw new Fail("invalid_option", `"${name}" needs at least 1.`, name);
-  if (list.length > MOST) throw new Fail("invalid_option", `"${name}" takes at most ${MOST}.`, name);
-  const pick = (from) => Object.fromEntries(OF_THE_BATCH.filter((key) => key in from).map((key) => [key, from[key]]));
-  const about = clean({ properties: pick(t.body.properties) }, pick(rest), tool);
+/** So many files all jobs of a batch may read together. */
+const MOST_FILES = 10_000;
 
-  const check = (entry, place) => {
-    try {
-      return clean(t.body, entry, tool, { takes: t.takes, some: t.needs_one_of });
-    } catch (error) {
-      if (error instanceof Fail && place) error.body.param = [place, error.body.param].filter(Boolean).join(".");
-      throw error;
-    }
-  };
-  if (name === "jobs") {
-    for (const key of Object.keys(rest))
-      if (!OF_THE_BATCH.includes(key))
-        throw new Fail("invalid_option", `"${key}" belongs into the entries of "jobs".`, key);
-    return { about, entries: list.map((entry, at) => check(entry, `jobs[${at}]`)) };
+/** Where a job stands in the call, and whom an error about it names. Beside `files` the options stand once, for all. */
+const inFiles = (at) => ({
+  place: `files[${at}]`,
+  paramOf: (param) => (param === null || param === "file" ? `files[${at}]` : param),
+});
+const inJobs = (at) => ({
+  place: `jobs[${at}]`,
+  paramOf: (param) => (param === null ? `jobs[${at}]` : `jobs[${at}].${param}`),
+});
+/** Runs what reads one job. What is wrong with it refuses the whole batch, and says which job it is. */
+const readAt = ({ place, paramOf }, read) => {
+  try {
+    return read();
+  } catch (error) {
+    if (!(error instanceof Fail)) throw error;
+    const { code, message, param } = error.body;
+    const says = message.startsWith(`"${place}`) ? message : `${place}: ${message}`;
+    throw new Fail(code, says, paramOf(param), error.headers);
   }
-  if (rest.deliver_to || rest.deliver_headers)
+};
+
+/** What belongs to a single job, with what each entry of `jobs` has then. */
+const onlyInJobs = ({ body, batch, needs_one_of: oneOf }) => [
+  ...("files" in batch.properties ? [] : [["files", "files"]]),
+  ...(oneOf.includes("file") ? oneOf : [])
+    .filter((name) => !["file", "files"].includes(name))
+    .map((name) => [name, `a ${name}`]),
+  ...["deliver_to", "deliver_headers"]
+    .filter((name) => name in body.properties)
+    .map((name) => [name, "a link", ", because one link takes one file"]),
+];
+
+const isEmpty = (entry) => entry === null || (typeof entry === "string" && entry.trim() === "");
+
+/** The entries of a batch, each as if it had been sent alone. Refuses the whole of it when any of them is wrong. */
+export function readBatch(tool, body, isTest) {
+  const t = tools[tool];
+  const { properties } = t.batch;
+  const isGiven = (name) => Object.hasOwn(body ?? {}, name) && !isEmpty(body[name]);
+  const ofOneJob = onlyInJobs(t).find(([name]) => isGiven(name));
+  if (ofOneJob) {
+    const [name, has, why = ""] = ofOneJob;
     throw new Fail(
-      "invalid_option",
-      'One link takes one file, so "deliver_to" stands in the entries of "jobs".',
-      rest.deliver_to ? "deliver_to" : "deliver_headers",
+      "unknown_option",
+      `A batch of ${tool} has no option "${name}"${why}. Send "jobs", where each entry has ${has} of its own.`,
+      name,
     );
-  const own = Object.fromEntries(Object.entries(rest).filter(([key]) => !NOT_FOR_EACH.includes(key)));
-  const entries = list.map((file, at) => {
-    if (typeof file !== "string") throw new Fail("invalid_option", `"files[${at}]" must be text.`, `files[${at}]`);
-    return check({ ...own, file });
-  });
-  return { about, entries };
+  }
+  for (const name of ["files", "jobs"]) {
+    const at = Array.isArray(body?.[name]) ? body[name].findIndex(isEmpty) : -1;
+    if (at >= 0)
+      throw new Fail(
+        "invalid_option",
+        `"${name}[${at}]" is empty. Take it out, or send what belongs there.`,
+        `${name}[${at}]`,
+      );
+  }
+  const given = clean({ properties }, body, `A batch of ${tool}`, { takes: new Set(["files"]) });
+  const { files, jobs, ...rest } = given;
+  const about = Object.fromEntries(Object.entries(rest).filter(([name]) => OF_THE_BATCH.includes(name)));
+  if (jobs) {
+    if (files)
+      throw new Fail("invalid_option", '"jobs" does not go together with "files". Send one of the two.', "jobs");
+    const beside = Object.keys(rest).find((name) => !OF_THE_BATCH.includes(name));
+    if (beside)
+      throw new Fail("invalid_option", `"${beside}" belongs in the entries of "jobs", not beside them.`, beside);
+    let read = 0;
+    const entries = jobs.map((entry, at) =>
+      readAt(inJobs(at), () => {
+        const one = clean(t.body, entry, tool, { takes: t.takes });
+        read += [...t.takes].flatMap((name) => one[name] ?? []).length;
+        if (read > MOST_FILES)
+          throw new Fail(
+            "limit_reached",
+            "All jobs of a batch together can read 10,000 files at most. Put the others into a second batch.",
+          );
+        checkFields(tool, one, isTest);
+        return one;
+      }),
+    );
+    return { about, entries, placeOf: inJobs };
+  }
+  if (!files)
+    throw new Fail(
+      "missing_option",
+      "files" in properties
+        ? `A batch of ${tool} needs "files", or "jobs" when their options differ.`
+        : `A batch of ${tool} needs "jobs".`,
+      "files" in properties ? "files" : "jobs",
+    );
+  const own = Object.fromEntries(Object.entries(rest).filter(([name]) => !OF_THE_BATCH.includes(name)));
+  const first = clean(t.body, { ...own, file: files[0] }, tool, { takes: t.takes });
+  checkFields(tool, first, isTest);
+  return { about, entries: files.map((file) => ({ ...first, file })), placeOf: inFiles };
 }
 
-export function startBatch(c, tool, { about, entries }) {
+export function startBatch(c, tool, { about, entries, placeOf }) {
   const a = c.a;
   onlyHttps(about.webhook_url, "webhook_url");
   const open = [...a.batches.values()].flatMap((b) => b.jobs).filter((j) => !FINAL.has(j.status)).length;
@@ -100,7 +149,7 @@ export function startBatch(c, tool, { about, entries }) {
   if (!a.test && a.credits - a.held < price)
     throw new Fail(
       "insufficient_credits",
-      `This batch needs ${credits(price)} and you have ${Math.max(0, a.credits - a.held)}.`,
+      `This batch needs ${credits(price)} and you have ${Math.max(0, a.credits - a.held)}. Add credits on the website, then send it again.`,
     );
   const batch = {
     n: nextNumber(),
@@ -124,29 +173,39 @@ export function startBatch(c, tool, { about, entries }) {
     waiters: [],
   };
   const ofBatch = Object.fromEntries(["flow", "reference"].filter((k) => batch[k]).map((k) => [k, batch[k]]));
+  const failed = new Map();
   try {
     entries.forEach((entry, index) => {
       const part = { batch, index };
       try {
-        start(c, tool, { ...ofBatch, ...entry }, part);
+        batch.jobs.push(start(c, tool, { ...ofBatch, ...entry }, part));
       } catch (error) {
-        if (!(error instanceof Fail) || !ABOUT_A_FILE.has(error.body.code)) throw error;
-        start(
-          c,
-          tool,
-          { ...ofBatch, ...entry },
-          { ...part, failed: err(error.body.code, error.message, error.body.param) },
-        );
+        if (!(error instanceof Fail)) throw error;
+        if (!ABOUT_A_FILE.has(error.body.code)) {
+          if (!ABOUT_ONE_JOB.includes(error.status) && error.body.code !== "max_credits_reached") throw error;
+          readAt(placeOf(index), () => {
+            throw error;
+          });
+        }
+        const why = err(error.body.code, error.message, error.body.param);
+        const j = start(c, tool, { ...ofBatch, ...entry }, { ...part, failed: why });
+        batch.jobs.push(j);
+        failed.set(j, why);
       }
     });
   } catch (error) {
+    // What was refused has started nothing, so it takes nothing from the day either and leaves no file behind.
     for (const j of batch.jobs) {
       j.gone = true;
-      end(j, "canceled");
-      a.jobs.delete(j.id);
+      end(j, "canceled", null, true);
+      notToday(a, j.load);
+      for (const f of j.files) if (f.with === j.id) a.files.delete(f.id);
     }
     throw error;
   }
+  // These end before the queue knows of them: in it they would begin, with no file to read.
+  for (const [j, why] of failed) end(j, "failed", why);
+  for (const j of batch.jobs) a.jobs.set(j.id, j);
   a.batches.set(batch.id, batch);
   look(batch);
   pump(a);
@@ -210,9 +269,10 @@ export const results = (batch) => {
   });
 };
 
+export const zipName = (batch) => `${batch.tool}-${batch.jobs.length}.zip`;
 export const zipLink = (batch, base, c) =>
   c?.links !== false && batch.c.links !== false && results(batch)
-    ? `${base()}/_zip/${batch.zip}/${encodeURIComponent(cut(batch.tool, 100))}.zip`
+    ? `${base()}/_zip/${batch.zip}/${encodeURIComponent(zipName(batch))}`
     : null;
 
 export const findZip = (token) => worlds.flatMap((w) => [...w.batches.values()]).find((batch) => batch.zip === token);

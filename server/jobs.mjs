@@ -39,28 +39,40 @@ import {
 } from "./basics.mjs";
 import { look } from "./batches.mjs";
 import { cat, tools } from "./catalogue.mjs";
+import { needsOneOf } from "./check-body.mjs";
 import { err, Fail, STATUS_OF } from "./errors.mjs";
 import { acts, addFile, alive, CAN_BE, cut, ext, link, PLAIN, plainName, showFile, takeFile } from "./files.mjs";
+import { planFor, refuseOnPurpose } from "./on-purpose.mjs";
+import { checkOptions, wrongValue } from "./option-rules.mjs";
+import { exampleOf } from "./results.mjs";
 import { deliver, goodStorage, newDelivery } from "./storage.mjs";
+import { ways } from "./ways.mjs";
 import { onlyHttps, tell } from "./webhooks.mjs";
 
 export const bare = (u) => u.split(/[?#]/)[0];
 export const main = (j) => j.outputs.filter((f) => !f.label);
 /**
- * Every file of a job with the field of its own that it came in, such as "subtitles", or null when the job works on it.
+ * Every file of a job, with the field of its own that it came in, such as "subtitles", or null when the job works on it,
+ * and with its place in the request: `file`, `files[2]` or `subtitles`.
  * A file that was there before does not know that itself, and one file can come in two fields.
  */
 const filesOf = (j) =>
-  j.sources.flatMap((x, i) =>
-    (x.tool ? main(x) : [x]).map((file) => ({
-      file,
-      field: ["file", "files"].includes(j.fields[i]) ? null : j.fields[i],
-    })),
-  );
+  j.sources.flatMap((x, i) => {
+    const name = j.fields[i];
+    const field = ["file", "files"].includes(name) ? null : name;
+    const place = name === "files" ? `files[${i - j.fields.indexOf(name)}]` : name;
+    // A job whose result is still on its way to a storage has not ended, and gives none yet.
+    return (!x.tool ? [x] : FINAL.has(x.status) ? main(x) : []).map((file) => ({ file, field, place }));
+  });
+/** The files that it reads, or is going to read once it begins. */
+const inputsOf = (j) => (j.started || FINAL.has(j.status) ? j.files : filesOf(j).map(({ file }) => file));
 const labelled = (j, shown) => {
-  const all = filesOf(j);
-  return shown.map((file, i) => ({ ...file, label: all[i]?.field ?? null }));
+  const inputs = new Set(inputsOf(j));
+  const fields = filesOf(j).filter(({ file }) => inputs.has(file));
+  return shown.map((file, i) => ({ ...file, label: fields[i]?.field ?? null }));
 };
+/** What an error about one file names: its place among several, or the field beside the main one. */
+const placeIn = (j, f) => filesOf(j).find(({ file }) => file === f)?.place ?? "file";
 export const depth = (j) => (FINAL.has(j.status) ? 0 : 1 + Math.max(0, ...j.sources.filter((x) => x.tool).map(depth)));
 export const rootOf = (j) => {
   const up = j.sources.find((x) => x.tool && ["failed", "canceled"].includes(x.status));
@@ -77,6 +89,10 @@ export const few = (l, c) => {
   }
   return o;
 }; // the job stays under 100 KB
+/** With the id of the request that started it: that is the one to quote. */
+export const showError = (j) => j.error && { ...j.error, request_id: j.requestId ?? j.batch?.requestId ?? null };
+/** What a job made. While its result is on the way to a storage of yours, the job has not ended and shows none yet. */
+export const madeBy = (j) => (j.status === "delivering" ? [] : j.outputs);
 export const showJob = (j, c) => ({
   id: j.id,
   tool: j.tool,
@@ -88,19 +104,20 @@ export const showJob = (j, c) => ({
         ? Math.min(99, Math.floor(((Date.now() - j.t0) / j.ms) * 100))
         : null,
   options: j.options,
-  inputs: labelled(j, few(j.files, c)),
-  input_count: j.files.length,
+  inputs: labelled(j, few(inputsOf(j), c)),
+  input_count: inputsOf(j).length,
   input_jobs: j.sources.filter((x) => x.tool).map((x) => x.id),
-  outputs: few(j.outputs, c),
-  output_count: j.outputs.length,
-  download_url:
-    main(j).length === 1
+  outputs: few(madeBy(j), c),
+  output_count: madeBy(j).length,
+  download_url: !madeBy(j).length
+    ? null
+    : main(j).length === 1
       ? link(main(j)[0], c)
       : main(j).length && c?.links !== false && main(j).every((f) => alive(f) && f.links)
         ? `${base}/_zip/${j.zip}/${encodeURIComponent(cut(j.stem, 100))}.zip`
         : null,
   data: j.expires && Date.parse(j.expires) < Date.now() ? null : j.data,
-  error: j.error,
+  error: showError(j),
   warnings: j.warnings,
   credits: j.credits,
   run_seconds: j.ran,
@@ -118,6 +135,12 @@ export const showJob = (j, c) => ({
 export const midnight = () => ({ "Retry-After": String(Math.ceil((DAY * 1000 - (Date.now() % (DAY * 1000))) / 1000)) });
 export const credits = (n) => `${n} credit${n === 1 ? "" : "s"}`;
 export const shareOf = (a, load) => limitsOf(a)[`running_${KIND[load]}_jobs`];
+/** A start that was refused does not count for the day of the test keys. */
+export const notToday = (a, load) => {
+  if (!a.test) return;
+  a.ran.jobs--;
+  if (load === "ai") a.ran.pictures--;
+};
 export function hold(c, n, load) {
   // the first price: the account, the caller's own cap and the pass, all or none
   const a = c.a;
@@ -150,7 +173,7 @@ export function hold(c, n, load) {
   if (!a.test && a.credits - a.held < n)
     throw new Fail(
       "insufficient_credits",
-      `This job needs ${credits(n)} and you have ${Math.max(0, a.credits - a.held)}.`,
+      `This job needs ${credits(n)} and you have ${Math.max(0, a.credits - a.held)}. Add credits on the website, then send it again.`,
     );
   const k = p ? c.maker : c;
   if (n && k.cap !== null && k.cap - k.spent - k.held < n)
@@ -232,154 +255,70 @@ export function release(j) {
   j.held = 0;
 }
 
-/** `part`: its place in a batch, and why it failed at once when something is wrong with its file. */
+/** Why `convert` could do this with no file at all: said before anybody looks at the file. */
+const goodTarget = (to, set) => {
+  const ways = Object.values(cat.pairs).flatMap((from) => (from[to] ? [from[to]] : []));
+  const asked = Object.keys(set).filter((o) => !["to", "from_format", "file_name"].includes(o) && set[o] !== false);
+  for (const o of asked)
+    if (!ways.some((way) => way.includes(o)))
+      throw new Fail(
+        "option_not_supported",
+        `"${o}" does nothing for ${to}. ${to === "pdf" && ELSE[o] ? `For a PDF, use ${ELSE[o]}.` : "Leave it out."}`,
+        o,
+      );
+  const able = Object.entries(cat.pairs).filter(([, from]) => from[to] && asked.every((o) => from[to].includes(o)));
+  const wrong = able.map(([from]) => wrongValue(set, from, to));
+  if (wrong.length && wrong.every(Boolean)) throw new Fail("option_not_supported", wrong[0].says, wrong[0].param);
+};
+const setIn = (t, b) =>
+  Object.fromEntries(
+    Object.entries(b).filter(
+      ([n, v]) => !t.takes.has(n) && !JOB_FIELDS.includes(n) && v !== t.body.properties[n].default,
+    ),
+  );
+/** What can be wrong with the fields of a start whatever its files are. */
+export const checkFields = (tool, b, isTest) => {
+  const t = tools[tool];
+  const set = setIn(t, b);
+  const { file, files } = b;
+  if (tool === "convert" && files?.length > 1 && !JOIN.to.includes(b.to))
+    throw new Fail(
+      "unsupported_conversion",
+      `Several pictures become one ${JOIN.to.join(" or one ")}. For ${b.to} start one job for each file.`,
+      "to",
+    );
+  if (tool === "convert") goodTarget(b.to, set);
+  checkOptions(tool, { ...set, ...(file && { file }), ...(files && { files }) }, isTest);
+  needsOneOf(t.body, b, tool, t.needs_one_of);
+};
+
+/**
+ * `part`: its place in a batch, and why it fails at once when something is wrong with its file. Such a job is only
+ * made here: the batch lets it begin or fail once nothing refuses the whole of it.
+ */
 export function start(c, tool, b, part = null) {
   const a = c.a;
   const t = tools[tool];
   const P = t.body.properties;
-  const rule = (x, m, o, code = "invalid_option") => {
-    if (x) throw new Fail(code, m, o);
-  };
-  const set = Object.fromEntries(
-    Object.entries(b).filter(([n, v]) => !t.takes.has(n) && !JOB_FIELDS.includes(n) && v !== P[n].default),
-  );
-  rule(
-    b.file && b.files,
-    '"file" does not go together with "files". Send one file in "file", or several pictures in "files".',
-    "files",
-  );
-  rule(
-    tool === "convert" && b.files?.length > 1 && !JOIN.to.includes(b.to),
-    `Several pictures become one ${JOIN.to.join(" or one ")}. For ${b.to} start one job for each file.`,
-    "to",
-    "unsupported_conversion",
-  );
-  rule(
-    tool === "convert" && "frame_seconds" in set && !b.files,
-    '"frame_seconds" is for several pictures in "files". Leave it out.',
-    "frame_seconds",
-    "option_not_supported",
-  );
-  rule(
-    b.short_side && (b.width || b.height),
-    '"short_side" does not go together with "width" or "height".',
-    "short_side",
-  );
-  rule(b.max_bytes && b.video_bitrate_kbps, '"max_bytes" does not go together with "video_bitrate_kbps".', "max_bytes");
-  rule(
-    ["convert", "compress-video"].includes(tool) && b.max_bytes && "quality" in set,
-    '"max_bytes" decides how good the video can look. Leave "quality" out.',
-    "quality",
-  );
-  rule(
-    b.restore_faces && (b.kind || P.kind.default) !== "photo",
-    '"restore_faces" is for photos. Leave it out, or send "kind": "photo".',
-    "restore_faces",
-  );
-  rule(b.ranges && b.every, '"ranges" does not go together with "every".', "ranges");
-  rule(
-    b.allow && !b.edit_password,
-    '"allow" needs "edit_password": without one, anybody could lift the limits.',
-    "edit_password",
-    "missing_option",
-  );
-  rule(
-    b.open_password && b.open_password === b.edit_password,
-    '"edit_password" must differ from "open_password": whoever opens the file with it could do everything.',
-    "edit_password",
-  );
-  rule(
-    ("silence_seconds" in set || "silence_level_db" in set) && !b.remove_silence,
-    '"silence_seconds" and "silence_level_db" say how "remove_silence" works. Send that too.',
-    "remove_silence",
-    "missing_option",
-  );
-  rule(
-    "latitude" in b !== "longitude" in b,
-    '"latitude" and "longitude" go together.',
-    "latitude" in b ? "longitude" : "latitude",
-    "missing_option",
-  );
-  if (tool === "compress-pdf" && "profile" in set) {
-    for (const o of ["level", "max_bytes"])
-      rule(o in set, `"${o}" goes with "profile": "general" only: "${b.profile}" chooses for itself. Leave it out.`, o);
-    rule(
-      b.keep_password && b.profile === "archive",
-      'A PDF for an archive has no lock. Leave "keep_password" out.',
-      "keep_password",
-    );
-  }
-  rule(
-    tool === "compress-pdf" && b.keep_password && !b.password && b.password !== undefined,
-    '"keep_password" needs "password": the one that opens the file now.',
-    "password",
-    "missing_option",
-  );
-  rule(
-    tool === "capture-webpage" &&
-      b.to &&
-      b.to !== "pdf" &&
-      ["page_size", "landscape", "header", "footer"].some((o) => o in set),
-    "Paper, header and footer are for a PDF. Leave them out for a picture.",
-    ["page_size", "landscape", "header", "footer"].find((o) => o in set),
-    "option_not_supported",
-  );
-  rule(
-    b.audio_codec === "opus" && [22050, 32000, 44100].includes(b.sample_rate_hz),
-    '"opus" knows 8000, 16000, 24000 and 48000 samples a second. Choose one of these, or leave "sample_rate_hz" out.',
-    "sample_rate_hz",
-  );
-  rule(
-    b.audio_codec === "alac" && b.audio_bitrate_kbps,
-    '"alac" loses nothing, so it has no bitrate to set. Leave "audio_bitrate_kbps" out.',
-    "audio_bitrate_kbps",
-  );
-  rule(
-    tool === "capture-webpage" && b.page_size === "one_page" && b.landscape,
-    'One long sheet has no long side to turn. Leave "landscape" out.',
-    "landscape",
-  );
-  rule(
-    tool === "capture-webpage" && a.test && !/^https:\/\/example\.com(\/|$)/.test(b.url),
-    "Test keys capture pages of https://example.com only.",
-    "url",
-  );
+  const set = setIn(t, b);
+  checkFields(tool, b, a.test);
   onlyHttps(b.webhook_url, "webhook_url");
   if (c.pass)
     for (const o of ["deliver_to", "deliver_headers"])
       if (o in b) throw new Fail("missing_scope", `A web page cannot set "${o}". Your server does.`, o);
   if (b.deliver_to) goodStorage(b.deliver_to, b.deliver_headers ?? {});
-  rule(
-    b.start_seconds !== undefined && b.end_seconds !== undefined && b.end_seconds <= b.start_seconds,
-    '"end_seconds" must lie after "start_seconds".',
-    "end_seconds",
-  );
-  rule(
-    tool === "edit-metadata" && b.taken_at && !/^\d{4}-\d\d-\d\d([T ]\d\d:\d\d(:\d\d)?.*)?$/.test(b.taken_at),
-    '"taken_at" must be a time like 2026-12-21T10:00:00.',
-    "taken_at",
-  );
-  for (const o of b.clear ? [].concat(b.clear).join(",").split(",") : [])
-    rule(tool === "edit-metadata" && o.trim() in b, `"${o.trim()}" cannot be set and cleared in one job.`, "clear");
-  rule(tool === "make-speech" && b.file && b.text, '"file" does not go together with "text".', "text");
-  rule(tool === "make-speech" && b.text && !b.text.trim(), '"text" has no words in it.', "text");
-  rule(b.deliver_headers && !b.deliver_to, '"deliver_headers" goes with "deliver_to".', "deliver_to", "missing_option");
+  if (b.deliver_headers && !b.deliver_to)
+    throw new Fail(
+      "missing_option",
+      '"deliver_headers" needs "deliver_to", the link that was signed with them.',
+      "deliver_to",
+    );
   if (b.max_credits && b.max_credits < t.price.credits)
     throw new Fail(
       "max_credits_reached",
-      `${tool} starts at ${credits(t.price.credits)}, and "max_credits" is ${b.max_credits}. Raise "max_credits" or leave it out.`,
+      `This job starts at ${credits(t.price.credits)}, and "max_credits" is ${b.max_credits}. Raise "max_credits" or leave it out.`,
       "max_credits",
     );
-  if (tool === "convert") {
-    const use = Object.values(cat.pairs).flatMap((x) => (x[b.to] ? x[b.to] : []));
-    for (const o of Object.keys(set))
-      if (!["to", "from_format", "file_name", "password"].includes(o) && set[o] !== false && !use.includes(o))
-        throw new Fail(
-          "option_not_supported",
-          `"${o}" does nothing for ${b.to}. ${b.to === "pdf" && ELSE[o] ? `For a PDF, use ${ELSE[o]}.` : "Leave it out."}`,
-          o,
-        );
-  }
   const line = part ? [] : [...a.jobs.values()].filter((j) => j.status === "queued" && !j.batch);
   const heavy = line.filter((j) => j.load === "heavy");
   const hard = t.load === "heavy";
@@ -411,6 +350,7 @@ export function start(c, tool, b, part = null) {
       null,
       { "Retry-After": "30" },
     );
+  if (!part?.failed) refuseOnPurpose(tool);
   const held = hold(c, t.price.credits, t.load);
   const mine = [];
   const sum = { n: 0 };
@@ -424,7 +364,7 @@ export function start(c, tool, b, part = null) {
     status: "queued",
     options: Object.fromEntries(
       Object.entries(set)
-        .filter(([n]) => t.shown(n) && !P[n].writeOnly)
+        .filter(([n]) => !P[n].writeOnly)
         .map(([n, v]) => [n, tool === "capture-webpage" && n === "url" ? bare(v) : v]),
     ),
     set,
@@ -446,6 +386,7 @@ export function start(c, tool, b, part = null) {
     zip: crypto.randomBytes(16).toString("hex"),
     hooks: b.webhook_url ? [b.webhook_url] : [],
     delivery: b.deliver_to ? newDelivery(b.deliver_to) : null,
+    planned: null,
     batch: part?.batch ?? null,
     batch_index: part?.index ?? null,
     stem: "result",
@@ -456,17 +397,12 @@ export function start(c, tool, b, part = null) {
     expires: null,
     waiters: [],
   };
-  if (part?.failed) {
-    a.jobs.set(j.id, j);
-    part.batch.jobs.push(j);
-    end(j, "failed", part.failed);
-    return j;
-  }
+  if (part?.failed) return j;
   try {
     for (const n of t.takes)
       if (n in b)
-        for (const v of [].concat(b[n])) {
-          const x = takeFile(c, v, n, { html: b.from_format === "html", sum });
+        for (const [at, v] of [].concat(b[n]).entries()) {
+          const x = takeFile(c, v, Array.isArray(b[n]) ? `${n}[${at}]` : n, { html: b.from_format === "html", sum });
           if (!x.tool && !String(v).startsWith("file_")) {
             x.with = j.id;
             mine.push(x);
@@ -485,16 +421,30 @@ export function start(c, tool, b, part = null) {
     for (const f of j.files) f.used = true;
   } catch (e) {
     release(j);
+    notToday(a, t.load);
     if (c.pass) c.pass.tries--;
     for (const f of mine) a.files.delete(f.id);
     throw e;
   }
+  j.planned = planFor(tool);
+  if (part) return j;
   a.jobs.set(j.id, j);
-  if (part) part.batch.jobs.push(j);
-  else pump(a);
+  pump(a);
   return j;
 }
 // What can only be known once the bytes are here. early = still inside the request, so it is an HTTP error; later it is the job that fails.
+/** Nothing gets smaller than this, so a test can ask for too little. */
+const SMALLEST = 2048;
+const MOST_NAMED = 12;
+const listed = (list) =>
+  list.length > MOST_NAMED
+    ? `${list.slice(0, MOST_NAMED).join(", ")} and ${list.length - MOST_NAMED} more`
+    : list.join(", ");
+/** What helps with a file that a tool does not take, or nothing. */
+const wayOn = (tool, from) => {
+  const found = Object.entries(cat.waysOn[tool] ?? {}).find(([, formats]) => formats.split(" ").includes(from));
+  return found ? ` ${found[0].replace("{format}", from)}` : "";
+};
 export const ELSE = {
   pages: "split-pdf or delete-pdf-pages",
   password: "unlock-pdf",
@@ -539,22 +489,25 @@ export function check(j, files, early) {
       `Several pictures become one ${into}. For ${j.body.to} start one job for each file.`,
       "to",
     );
-  for (const { file: f, field } of filesOf(j)) {
+  for (const { file: f, field: name, place } of filesOf(j)) {
     if (!files.includes(f)) continue;
-    if (field) {
-      const { accepts } = t.file_fields.find(({ name }) => name === field);
-      if (!accepts.includes(f.format))
+    if (name) {
+      const { accepts } = t.file_fields.find((one) => one.name === name);
+      if (f.size === 0) bad("file_empty", "The file has no content.", name);
+      if (!f.format)
         bad(
           "unsupported_file",
-          `"${field}" does not take ${f.name}. It takes these files: ${accepts.join(", ")}.`,
-          field,
+          `We cannot tell what kind of file ${f.name} is. Send it to POST /v1/files with a name that has its ending.`,
+          name,
         );
+      if (!accepts.includes(f.format))
+        bad("unsupported_file", `"${name}" does not take ${f.format} files. It takes: ${accepts.join(", ")}.`, name);
       continue;
     }
     const named = j.tool === "convert" && j.body.from_format;
     const from = named || f.format;
     const to = j.body.to;
-    const most = j.tool !== "convert" ? t.max_file_size : cat.sizes[from];
+    const most = j.tool !== "convert" ? t.max_file_size : (cat.facts[from]?.[to]?.max_file_size ?? cat.sizes[from]);
     if (
       named &&
       f.format &&
@@ -570,7 +523,7 @@ export function check(j, files, early) {
       bad(
         "unsupported_file",
         `We cannot tell what kind of file ${f.name} is. ${j.tool === "convert" ? 'Say it with "from_format".' : "Send it to POST /v1/files with a name that has its ending."}`,
-        where,
+        place,
       );
     if (j.set.password && from !== "pdf")
       bad("option_not_supported", `"password" is for PDFs, and ${f.name} is not one. Leave it out.`, "password");
@@ -578,11 +531,11 @@ export function check(j, files, early) {
       if (!t.accepts.includes(from))
         bad(
           "unsupported_file",
-          `${j.tool} does not take ${from} files. It takes: ${t.accepts.slice(0, 12).join(", ")}.`,
-          where,
+          `${j.tool} does not take ${from} files. It takes: ${listed(t.accepts)}.${wayOn(j.tool, from)}`,
+          place,
         );
       if (f.size > most)
-        bad("file_too_large", `${j.tool} takes files up to ${most} bytes, and ${f.name} has ${f.size}.`, where);
+        bad("file_too_large", `${j.tool} takes files up to ${most} bytes, and ${f.name} has ${f.size}.`, place);
       if (j.tool === "edit-metadata" && from === "pdf")
         for (const o of ["copyright", "taken_at", "latitude"])
           if (o in j.body)
@@ -594,12 +547,12 @@ export function check(j, files, early) {
       continue;
     }
     const can = cat.pairs[from];
-    if (!can) bad("unsupported_file", `We do not read ${from} files.`, where);
+    if (!can) bad("unsupported_file", `We do not read ${from} files.`, place);
     if (joined && !JOIN.from.includes(from))
       bad(
         "unsupported_file",
         `${f.name} is a ${from} file, and these can become one ${to} together: ${JOIN.from.join(", ")}.${/^image\//.test(cat.mime[from]) ? " With convert you can turn it into one of these first." : to === "pdf" && from === "pdf" ? " To join it with others use merge-pdf." : to === "pdf" && can.pdf ? " To join it with others, turn each file into a PDF with convert, then use merge-pdf." : ""}`,
-        "files",
+        place,
       );
     if (from === to && (can.zip || can["7z"]))
       bad("unsupported_conversion", `The file is a ${to} already, and we do not pack it again.`, "to");
@@ -607,12 +560,12 @@ export function check(j, files, early) {
       bad(
         "file_too_large",
         `A ${from} file can be ${most} bytes at most, and ${list ? f.name : "this one"} has ${f.size}.`,
-        where,
+        place,
       );
     if (!can[to] && from !== to)
       bad(
         "unsupported_conversion",
-        `We cannot turn ${from} into ${to}. From ${from} you can make: ${Object.keys(can).slice(0, 12).join(", ")}.`,
+        `We cannot turn ${from} into ${to}. From ${from} you can make: ${listed(Object.keys(can))}.`,
         "to",
       );
     for (const o of Object.keys(j.set))
@@ -624,12 +577,12 @@ export function check(j, files, early) {
         bad(
           "option_not_supported",
           from === to
-            ? `The file is ${to} already, and convert does not change ${o} there.${from === "pdf" && ELSE[o] ? ` Use ${ELSE[o]}.` : ""}`
+            ? `The file is ${to} already, and convert does not change "${o}" there.${from === "pdf" && ELSE[o] ? ` Use ${ELSE[o]}.` : ""}`
             : `"${o}" does nothing when ${from} becomes ${to}. Leave it out.`,
           o,
         );
-    if (j.set.color === "gray" && ["svg", "ai", "dwg", "dxf"].includes(to))
-      bad("option_not_supported", `A ${to} drawing knows no "gray". Use "color" or "black_white".`, "color");
+    const wrong = wrongValue(j.set, from, to);
+    if (wrong) bad("option_not_supported", wrong.says, wrong.param);
   }
 }
 export function end(j, status, error = null, gaveWay = false) {
@@ -642,7 +595,7 @@ export function end(j, status, error = null, gaveWay = false) {
   j.status = status;
   j.finished = now();
   j.doneAt = Date.now();
-  j.expires = later(j.ttl);
+  j.expires = j.batch ? null : later(j.ttl); // a batch says it for all of its jobs, once the last has ended
   j.ran = ran === null ? null : Math.round((status === "succeeded" ? j.sec : ran) * 10) / 10;
   if (status === "succeeded") {
     // it costs what was set aside for it, never more
@@ -680,8 +633,8 @@ export function end(j, status, error = null, gaveWay = false) {
   }
   release(j);
   clearInterval(j.meter);
-  for (const f of j.outputs) f.expires = j.expires;
-  for (const f of j.files) if (f.with === j.id) f.expires = j.expires; // a file you sent on its own keeps its own 24 hours
+  for (const f of j.outputs) f.expires = j.expires ?? later(j.ttl);
+  for (const f of j.files) if (f.with === j.id) f.expires = j.expires ?? later(j.ttl); // a file you sent on its own keeps its own 24 hours
   for (const go of j.waiters.splice(0)) go();
   if (!j.gone) tell(j);
   if (j.batch) look(j.batch);
@@ -721,7 +674,7 @@ export function pump(a) {
     if (badFile) {
       end(j, "failed", {
         ...badFile.error,
-        param: filesOf(j).find(({ file }) => file === badFile).field ?? "file",
+        param: placeIn(j, badFile),
       });
       continue;
     }
@@ -755,14 +708,10 @@ export function pump(a) {
     begin(j);
   }
 }
-export const officePdf = (from, to) =>
-  (from === "pdf" && cat.office_pdf.includes(to)) || (to === "pdf" && cat.office_pdf.includes(from)); // Word, Excel and PowerPoint to and from PDF start at 2 credits
-export const runSeconds = (t, from, to) =>
-  t.name !== "convert" || !from || !to
-    ? t.max_run_seconds
-    : cat.isLong(from, to)
-      ? cat.most_seconds.sound_and_video
-      : cat.most_seconds.usual; // video, sound and scans take longer
+/** What holds for a pair of formats. Without a way from one to the other the file comes back as it was. */
+const factsOf = (from, to) => cat.facts[from]?.[to] ?? cat.unchanged;
+const runSeconds = (t, from, to) =>
+  t.name !== "convert" || !from || !to ? t.max_run_seconds : factsOf(from, to).max_run_seconds; // video, sound and scans take longer
 export const spans = (text, pages) =>
   text.split(",").map((x) => {
     const [, a, dash, b] = /^\s*(\d+)\s*(-)?\s*(\d*)\s*$/.exec(x);
@@ -782,18 +731,31 @@ export function begin(j) {
   const files = (j.files = j.sources.flatMap((x) => (x.tool ? main(x) : [x])));
   const first = files[0];
   try {
+    for (const x of j.sources) {
+      const place = x.tool && placeIn(j, main(x)[0]);
+      if (x.tool && !["file", "files"].includes(place.split("[")[0]) && main(x).length > 1)
+        throw err(
+          "too_many_files",
+          `"${place}" takes one file, and that job made ${main(x).length}. Use one of its file ids.`,
+          place,
+        );
+    }
     if (j.sources.length && !files.length) throw err("no_input_files", "The other job made no files.", "file");
     check(j, files, false);
     for (const f of files) {
       if (/refused/.test(acts(f)))
-        throw err("content_refused", "We cannot work on this file. The law, safety or our rules forbid it.", "file");
-      if (/broken/.test(acts(f))) throw err("file_damaged", `${f.name} is broken and cannot be read.`, "file");
+        throw err(
+          "content_refused",
+          "We cannot work on this file. The law, safety or our rules forbid it.",
+          placeIn(j, f),
+        );
+      if (/broken/.test(acts(f))) throw err("file_damaged", `${f.name} is broken and cannot be read.`, placeIn(j, f));
       if (/locked/.test(acts(f)) && !f.made) {
         if (f.format !== "pdf")
           throw err(
             "unsupported_file",
             `${f.name} is locked, and we can only unlock PDFs. Remove its password and send it again.`,
-            "file",
+            placeIn(j, f),
           );
         if (j.body.password !== "secret")
           throw j.body.password
@@ -802,6 +764,8 @@ export function begin(j) {
       }
     }
   } catch (e) {
+    // The API looks at the files once it has taken up the job, so by then the work has begun.
+    Object.assign(j, { started: now(), t0: Date.now(), sec: 1 });
     return end(j, "failed", e.docs_url ? e : err("internal_error", String(e.message)));
   }
   const m = /-(\d+)(s|min)\b/.exec(files.map(acts).join(" ")) || [];
@@ -810,7 +774,7 @@ export function begin(j) {
     : files.some((f) => /(^|\s)slow\b/.test(acts(f))) && !first.made
       ? 30
       : 1;
-  if (j.tool === "convert" && officePdf(j.body.from_format || first.format, j.body.to)) {
+  if (j.tool === "convert" && factsOf(j.body.from_format || first.format, j.body.to).credits > 1) {
     const why = nextMinute(j, 1);
     if (why) return end(j, "failed", why);
   } // the second credit, now that we know what the file is
@@ -839,14 +803,16 @@ export function begin(j) {
   j.started = now();
   if (j.batch) look(j.batch);
   j.t0 = Date.now();
-  j.ms = (j.sec * 1000) / SPEED;
+  j.ms = j.planned?.ms ?? (j.sec * 1000) / SPEED;
   const given = j.body.file_name && plainName(j.body.file_name);
   j.stem =
     (given
       ? ext(given)
         ? given
         : `${given}.x`
-      : first?.name || (j.body.url && `${new URL(j.body.url).hostname}.x`) || j.tool
+      : first?.name ||
+        (j.body.url && `${new URL(j.body.url).hostname}.x`) ||
+        (j.tool === "make-speech" ? "speech" : j.tool)
     ).replace(/\.[^.]+$/, "") || "result";
   const limit = Math.min(
     runSeconds(tools[j.tool], j.body.from_format || first?.format, j.body.to),
@@ -863,6 +829,11 @@ export function begin(j) {
     j.meter = setTimeout(() => step(minute + 1), 60000 / SPEED);
   };
   if (j.sec > 60) j.meter = setTimeout(() => step(1), 60000 / SPEED);
+  const why = j.planned?.error;
+  if (why) {
+    j.timer = setTimeout(() => end(j, why.code === "job_canceled" ? "canceled" : "failed", why), j.ms);
+    return;
+  }
   j.timer = setTimeout(() => finish(j, files), j.ms + (j.sec > 60 ? 5 : 0));
 }
 /** What a file asks for, by its first line or its name: never so much that the server has no memory left. */
@@ -871,6 +842,23 @@ const pagesIn = (words) => numberIn(words, /(\d+)-pages/, 1, 5000);
 const bytesIn = (words) => numberIn(words, /(\d+)-bytes/, 0, Number.MAX_SAFE_INTEGER);
 /** All results of a job lie in the memory of this server. */
 const MOST_MADE = 64 * MB;
+/** A value that a field of `data` could have, from what the API says about it. */
+const exampleValue = (schema, pages) => {
+  const kind = [].concat(schema.type)[0];
+  if (kind === "array") return schema.items ? [exampleValue(schema.items, pages)] : [];
+  if (kind === "object")
+    return Object.fromEntries(
+      Object.entries(schema.properties ?? {}).map(([name, one]) => [name, exampleValue(one, pages)]),
+    );
+  const said = schema.enum?.[0] ?? schema.examples?.[0];
+  return said ?? { string: "example", integer: pages, number: 1.5, boolean: false }[kind] ?? null;
+};
+
+/** What is in a result. Only a file whose name asks for a size of its own is never a real one. */
+const contentOf = (j, first, to, text, size) => {
+  if (j.asIs) return first.bytes;
+  return (ways.givesRealFiles && !size && exampleOf(to)) || madeUp(text, size);
+};
 /** Text, and as many numbered lines behind it as the size asks for: a piece that is missing or stands twice shows. */
 const madeUp = (text, size) => {
   if (!size) return Buffer.from(text);
@@ -998,6 +986,12 @@ export function finish(j, files) {
       [/impossible/, "cannot_make_result", `${f.name} is fine, but this result cannot be made from it.`],
     ])
       if (w.test(acts(f)) && t.error_codes.includes(code)) return end(j, "failed", err(code, message, "file"));
+  if (j.tool === "read-bank-statement" && pages > 500)
+    return end(
+      j,
+      "failed",
+      err("too_many_pages", `The file has ${pages} pages, and we read no statement with more than 500 pages.`, "file"),
+    );
   const given = first?.format;
   const to =
     j.body.to ||
@@ -1061,6 +1055,13 @@ export function finish(j, files) {
         "failed",
         err("result_too_large", `The test server makes ${MOST_MADE / MB} MB at most in one job.`),
       );
+    const example = ways.givesRealFiles && !j.asIs ? exampleOf(to) : null;
+    if (b.max_bytes && b.max_bytes < Math.max(SMALLEST, example?.length ?? 0))
+      return end(
+        j,
+        "failed",
+        err("cannot_fit_size", `We could not make it as small as ${b.max_bytes} bytes.`, "max_bytes"),
+      );
     if (j.asIs) warn("unchanged", j.asIs);
     const paged = j.tool === "convert" && first.format === "pdf" && picture;
     const stem = j.stem;
@@ -1068,30 +1069,31 @@ export function finish(j, files) {
       j.outputs.push(
         addFile(
           j.c,
-          `${cut(stem, 235)}${many > 1 ? `-${book ? ["Budget", "Costs"][i - 1] : paged ? asked[i - 1] : i}` : ""}.${to}`,
+          `${cut(stem, 235)}${many > 1 ? `-${book ? ["Budget", "Costs"][i - 1] : paged ? asked[i - 1] : i}` : ""}.${to === "pdfa" ? "pdf" : to}`,
           {
             made: true,
             format: to,
-            bytes: j.asIs
-              ? first.bytes
-              : madeUp(
-                  `${text}${j.tool} result ${i} of ${many}, made from ${files.map((f) => f.name).join(", ") || (j.body.url ? bare(j.body.url) : "a text")}\n`,
-                  size,
-                ),
+            bytes: contentOf(
+              j,
+              first,
+              to,
+              `${text}${j.tool} result ${i} of ${many}, made from ${files.map((f) => f.name).join(", ") || (j.body.url ? bare(j.body.url) : "a text")}\n`,
+              size,
+            ),
             page: paged ? asked[i - 1] : j.tool === "split-pdf" && !parts && (j.body.every || 1) === 1 ? i : null,
           },
         ),
       );
     if (j.tool === "transcribe")
-      for (const [format, words] of [
-        ["srt", "1\n00:00:00,000 --> 00:00:01,000\nWords heard.\n"],
-        ["json", '{"segments":[{"start":0,"end":1,"text":"Words heard."}]}'],
+      for (const [format, label, words] of [
+        ["srt", "srt", "1\n00:00:00,000 --> 00:00:01,000\nWords heard.\n"],
+        ["json", "data", '{"segments":[{"start":0,"end":1,"text":"Words heard."}]}'],
       ])
         j.outputs.push(
           addFile(j.c, `${cut(stem, 235)}.${format}`, {
             made: true,
             format,
-            label: format,
+            label,
             bytes: Buffer.from(words),
           }),
         );
@@ -1155,12 +1157,7 @@ export function finish(j, files) {
   };
   if (t.returns_data)
     j.data = Object.fromEntries(
-      Object.entries(t.data_schema.properties).map(([k, s]) => [
-        k,
-        k in known
-          ? known[k]
-          : { string: "example", integer: pages, number: 1.5, boolean: false, array: [] }[[].concat(s.type)[0]],
-      ]),
+      Object.entries(t.data_schema.properties).map(([k, s]) => [k, k in known ? known[k] : exampleValue(s, pages)]),
     );
   if (!j.delivery || !main(j).length) return end(j, "succeeded");
   j.status = "delivering";

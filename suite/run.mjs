@@ -11,6 +11,7 @@
  *   --not more-than-4                             leaves out the scenarios with one of these words in their id
  *   --short                                       the short list
  *   --packages <folder>                           what a customer gets, as suite/prepare.mjs lays it out
+ *   --server <folder>                             another test server: only it runs from there, never the judge
  *   --with "bun"                                  the program that runs the driver: "deno run -A", "python3.11"
  *   --json                                        one line of JSON for each scenario, and nothing else
  *   --at-once <number>                            how many scenarios run at the same time
@@ -34,6 +35,7 @@ const { values: asked } = parseArgs({
     not: { type: "string" },
     short: { type: "boolean" },
     packages: { type: "string", default: join(ROOT, "packages") },
+    server: { type: "string", default: join(ROOT, "server") },
     with: { type: "string" },
     json: { type: "boolean" },
     "at-once": { type: "string" },
@@ -87,7 +89,12 @@ const tell = (result) => {
     say(`${isKnown ? "known" : "RED  "}  ${client}  ${id}\n${wrong.map((text) => `         ${text}`).join("\n")}`);
 };
 const runNext = async ({ client, scenario }) => {
-  const result = await runOne(scenario, { client, packages, runtime: asked.with }).catch((error) => ({
+  const result = await runOne(scenario, {
+    client,
+    packages,
+    server: resolve(asked.server),
+    runtime: asked.with,
+  }).catch((error) => ({
     id: scenario.id,
     client,
     green: false,

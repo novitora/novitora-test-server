@@ -1,0 +1,8 @@
+{
+  "package": "@novitora/test-server",
+  "repository": "novitora/novitora-test-server",
+  "trial_form": "-rc.",
+  "first_version": "1.0.0",
+  "signing_keys": { "novitora-2026-1": "3M2pfgzZ4NWt5uKR56FXByR2AZPoTReYdS0FMKlbN6g=" },
+  "workflows_without_lock": []
+}

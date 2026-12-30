@@ -14,6 +14,10 @@ package has to survive (`scenarios/`, `drivers/`, `suite/`). Plain Node.js, no d
   - `node suite/start.mjs --script options.mjs` every option of the command line and input of the Action has a scenario
 - `node server/api/update.mjs` asks the live API, without a key, what it says about itself, and renews the copies in
   `server/api/`. Look at the difference before you commit it.
+- `npm run test:node` the package for Node.js · `examples/run.sh` every example of the READMEs with all three packages, without
+  a network · `examples/here.sh <folder>` the same on this machine as it is, macOS and Windows too
+- `scripts/release/in-container.sh 0.0.0 <empty folder>` builds all three from the last commit, the same bytes each time
+- `node compare/compare.mjs` asks the real API and this server the same and lists what differs (needs a test key)
 
 ## Rules
 
@@ -37,14 +41,25 @@ package has to survive (`scenarios/`, `drivers/`, `suite/`). Plain Node.js, no d
 - **Time:** a client goes through all of its scenarios in less than five minutes. Measure pauses with room to spare: a
   busy computer is slower, never faster.
 - Conventional Commits. No ticket numbers, names of people or internal addresses in code, commits or branches.
+- **One server, three packages.** `for-node/`, `for-python/` and `for-docker/` hold no server of their own: the build takes
+  `server/` in. A mistake is put right in `server/`. How a package acts beyond the suite's server stands in `server/ways.mjs`.
+- **What differs from the real API** is put right, or it stands in `compare/known.json` with its reason.
+
+## Release
+
+A `feat` or `fix` on `main` builds all three under one number (`.github/workflows/release.yml`), and there they wait. Nothing
+goes out before the version was built once more outside GitHub, compared and signed. No workflow makes a tag.
+`python3 for-docker/image.py base` takes the newest base image for the container; a release brings it to people.
 
 ## Layout
 
 `server/main.mjs` start, journal, reset, who may ask · `server/requests.mjs` every address · `server/faults.mjs` and
 `server/send.mjs` the mistakes · `server/api/` what the live API says · `drivers/` one for each client · `suite/one.mjs`
 one scenario with one client · `suite/judge.mjs` what `expect` understands · `suite/guard.mjs` what keeps it on this
-machine · `suite/prepare.mjs` the packages · `webhooks/` signed messages, made by `make.mjs` · `stranger/` a published version, installed and used from its README · `tests/` tests of all this ·
-`docs/faults.md` the mistakes in words.
+machine · `suite/prepare.mjs` the packages · `webhooks/` signed messages, made by `make.mjs` · `stranger/` a published
+version, installed and used from its README · `tests/` tests of all this · `docs/faults.md` the mistakes in words ·
+`for-node/`, `for-python/`, `for-docker/` what customers get · `examples/` tries their READMEs · `compare/` this server beside
+the real API · `scripts/` the release.
 
 ## Ownership, licence and attribution
 

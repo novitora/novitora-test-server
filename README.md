@@ -6,6 +6,19 @@ GitHub Action.
 
 It needs no account and no key, converts nothing, and talks to nobody.
 
+## For your own tests
+
+You need nothing from this page. The server comes ready to use:
+
+| For                  | Get it                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------- |
+| Node.js, Bun, Deno   | `npm install --save-dev @novitora/test-server`, then [its README](for-node/README.md) |
+| pytest               | `pip install novitora-test-server`, then [its README](for-python/README.md)           |
+| every other language | `docker run -p 127.0.0.1:8787:8787 ghcr.io/novitora/novitora-test-server`             |
+
+[The docs](https://novitora.com/docs/api/test-server) show a unit test, a webhook, a bad day and a build at GitHub. The rest
+of this page is for people who work on the server or on one of our packages.
+
 ## The server
 
 Node.js 24 or newer. Nothing to install.
@@ -44,6 +57,7 @@ nothing is red but what stands in `known-red.json`.
 | `--not more-than-4`   | Without the scenarios with one of these words in their name |
 | `--short`             | The short list, a few seconds                               |
 | `--packages <folder>` | Other packages than those in `packages/`                    |
+| `--server <folder>`   | Another test server than `server/`; the judge stays         |
 | `--json`              | One line of JSON for each scenario                          |
 
 `node suite/prepare.mjs --from <folder> --to <folder>` takes packed files instead of published ones: what `npm pack` and

@@ -22,12 +22,17 @@ const take = (name, usual) => {
   return at < 0 ? usual : args.splice(at, 2)[1];
 };
 const script = take("--script", "run.mjs");
+const server = take("--server");
 const isAboutBreaks = script === "breaks.mjs";
 const packages = resolve(take("--packages", join(ROOT, isAboutBreaks ? "packages-for-breaks" : "packages")));
 if (!existsSync(packages)) {
   console.error(
     `There is nothing to try in ${packages}. Fetch it: node suite/prepare.mjs${isAboutBreaks ? " --for-breaks" : ""}`,
   );
+  process.exit(2);
+}
+if (server && !existsSync(join(server, "main.mjs"))) {
+  console.error(`There is no test server in ${server}: a folder with main.mjs is needed.`);
   process.exit(2);
 }
 const { status } = spawnSync(
@@ -50,7 +55,16 @@ const { status } = spawnSync(
     ...["--memory", "8g", "--pids-limit", "4096"],
     ...["--tmpfs", "/tmp:exec,mode=1777,size=4g", "--tmpfs", "/small:mode=1777,size=128k"],
     ...["-v", `${ROOT}:/suite:ro`, "-v", `${packages}:/packages:ro`, "-w", "/suite"],
-    ...[image(), "node", `suite/${script}`, "--packages", "/packages", ...args],
+    ...(server ? ["-v", `${resolve(server)}:/server:ro`] : []),
+    ...[
+      image(),
+      "node",
+      `suite/${script}`,
+      "--packages",
+      "/packages",
+      ...(server ? ["--server", "/server"] : []),
+      ...args,
+    ],
   ],
   { stdio: "inherit" },
 );

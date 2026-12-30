@@ -9,6 +9,7 @@
 // any work is done; otherwise the server does what it was asked and only the answer goes wrong. docs/faults.md has the list.
 import { gzipSync } from "node:zlib";
 import { Fail } from "./errors.mjs";
+import { WORDS } from "./on-purpose.mjs";
 
 /** What a client does, whatever the address of it is. */
 const KINDS = {
@@ -88,7 +89,7 @@ export const readFault = (given) => {
   };
   if (!given || typeof given !== "object") wrong("A fault is a JSON object.");
   if (typeof given.do !== "string" || !Object.hasOwn(TAKES, given.do))
-    wrong(`"do" is one of: ${Object.keys(TAKES).join(", ")}.`);
+    wrong(`"do" is one of: ${[...Object.keys(TAKES), ...WORDS].join(", ")}.`);
   const known = [...COMMON, ...TAKES[given.do]];
   for (const key of Object.keys(given))
     if (!known.includes(key)) wrong(`"${given.do}" takes no "${key}". It takes: ${known.join(", ")}.`);

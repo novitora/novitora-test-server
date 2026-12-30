@@ -2,11 +2,27 @@
 // Copyright (c) 2026 Uptraff Ltd (Novitora). Licensed under the MIT License (see LICENSE).
 import crypto from "node:crypto";
 import { marks, may, passes, today, worlds } from "./accounts.mjs";
-import { base, DAY, FINAL, fmt, iso, later, limitsOf, MB, newId, nextNumber, now, SPEED, sleep } from "./basics.mjs";
+import {
+  base,
+  DAY,
+  FINAL,
+  fmt,
+  iso,
+  later,
+  limitsOf,
+  MB,
+  newId,
+  nextNumber,
+  now,
+  SPEED,
+  sha,
+  sleep,
+} from "./basics.mjs";
 import { callOut, isOnThisMachine } from "./call-out.mjs";
 import { cat } from "./catalogue.mjs";
 import { err, Fail } from "./errors.mjs";
 import { depth, main, midnight, pump, rootOf } from "./jobs.mjs";
+import { ways } from "./ways.mjs";
 import { onlyHttps, turn } from "./webhooks.mjs";
 
 export const known = (f) => (f && f in cat.mime ? f : null);
@@ -121,9 +137,10 @@ export const needed = (f) =>
   worlds.some((w) =>
     [...w.jobs.values()].some((j) => !FINAL.has(j.status) && j.sources.some((x) => x === f || x.outputs?.includes(f))),
   );
-export const alive = (f) => f.status === "ready" && !past(f);
-export const usable = (f) => f.status === "ready" && (!past(f) || needed(f));
-export const over = (f) => f.status === "deleted" || (past(f) && !needed(f)); // a job that waits keeps what it reads
+/** A job that waits keeps what it reads, for a week at most. */
+const endOf = (f) => (needed(f) ? iso(Date.parse(f.created) + (7 * DAY * 1000) / SPEED) : f.expires);
+export const over = (f) => f.status === "deleted" || (past(f) && Date.parse(endOf(f)) <= Date.now());
+export const alive = (f) => f.status === "ready" && !over(f);
 export const link = (f, c) =>
   f.made && f.links && c?.links !== false && alive(f)
     ? `${base}/_files/${f.token}/${encodeURIComponent(cut(f.name.replace(/\.[^.]*$/, ""), 40) + (/\.[^.]*$/.exec(f.name)?.[0] || ""))}`
@@ -153,7 +170,7 @@ export const showFile = (f, c) => ({
   name: f.name,
   content_type: cat.mime[f.format ?? ext(f.name)] ?? null,
   size: f.size,
-  status: f.status === "ready" && past(f) && !needed(f) ? "deleted" : f.status,
+  status: f.status === "ready" && over(f) ? "deleted" : f.status,
   label: f.label,
   page: f.page,
   url: link(f, c),
@@ -174,9 +191,9 @@ export const showFile = (f, c) => ({
       : null,
   error: f.error,
   created_at: f.created,
-  expires_at: f.expires,
+  expires_at: endOf(f),
 });
-export function arrived(f, strict) {
+export function arrived(f, strict, place = "file") {
   // are all bytes here, and as many as you said?
   if (!f.up || f.status !== "uploading") return true;
   const gaps = missing(f);
@@ -190,7 +207,7 @@ export function arrived(f, strict) {
           ? `The bytes of ${f.id} have not arrived. PUT them to its upload address first.`
           : `${f.id} still misses part ${gaps.slice(0, 10).join(", ")}${gaps.length > 10 ? " and more" : ""}.`
         : `${f.id} should have ${f.size} bytes and ${got} arrived. Send them again.`,
-      "file",
+      place,
     );
   }
   if (f.up.hash) {
@@ -203,20 +220,21 @@ export function arrived(f, strict) {
   f.name = withEnding(f.name, f.format);
   return true;
 }
+/** Our samples are known by their bytes, whatever name they come with. */
+const SAMPLE_BYTES = new Set(Object.values(cat.samples).filter(Boolean));
+const isSampleLink = (link) => {
+  const [, name] = /^https:\/\/novitora\.com\/samples\/([^/?#]+)(?:[?#]|$)/.exec(link) ?? [];
+  return Object.hasOwn(cat.samples, name ?? "");
+};
 export const isSample = (v) =>
-  typeof v === "string"
-    ? /^https:\/\/(example\.com|novitora\.com\/samples)\//.test(v)
-    : v.subarray(0, 12).toString() === "sample file ";
+  typeof v === "string" ? isSampleLink(v) : v.subarray(0, 12).toString() === "sample file " || SAMPLE_BYTES.has(sha(v));
+/** What stands behind these is made here, whatever its name, so nothing has to be fetched. */
+const isMadeHere = (link) => /^https:\/\/(example\.com|novitora\.com\/samples)\//.test(link);
 export const onlySamples = (c, v, p) => {
   if (c.a.test && !isSample(v))
     throw new Fail(
       "test_file_required",
-      `Test keys take our sample files, and what their own jobs made. By link, or by sending the same bytes: ${cat.samples
-        .map((s) => `https://novitora.com/samples/${s}`)
-        .slice(0, 3)
-        .join(
-          ", ",
-        )}, and more at https://novitora.com/samples/. For your own files use a live key: a new account has 250 free credits.`,
+      `Test keys take our sample files, and what their own jobs made. By link, or by sending the same bytes: ${["invoice.docx", "budget.xlsx", "slides.pptx"].map((name) => `https://novitora.com/samples/${name}`).join(", ")}, and more at https://novitora.com/samples/. For your own files use a live key: a new account has 250 free credits.`,
       p,
     );
 };
@@ -233,7 +251,7 @@ export const lastByte = (w, f) => {
   }
 }; // anything but one of our samples: nothing of it stays, and its repeat key is free again
 export const acts = (f) =>
-  `${f.name} ${/novitora-test: ([^\r\n]*)/.exec(f.bytes?.subarray(0, 300).toString("latin1") || "")?.[1] || ""}`;
+  `${ways.isLedByNames || f.isOurs ? f.name : ""}${cat.samplePages[f.isOurs && f.name] ?? ""} ${/novitora-test: ([^\r\n]*)/.exec(f.bytes?.subarray(0, 300).toString("latin1") || "")?.[1] || ""}`;
 export const nameOf = (u) => {
   try {
     return decodeURIComponent(new URL(u).pathname.split("/").filter(Boolean).pop() ?? "");
@@ -253,17 +271,19 @@ export async function fetchLink(c, f, url, headers, o) {
   };
   try {
     full();
-    if (isSample(url)) {
+    if (isMadeHere(url) || (!ways.refusesLinks && !isOnThisMachine(new URL(url)))) {
       await sleep(300 / SPEED);
       const n = nameOf(url);
-      if (/missing/.test(n)) throw err("file_unreachable", "The link answered 404: there is nothing there.", "file");
-      if (/private/.test(n) && !Object.keys(headers).length)
+      f.isOurs = /^https:\/\/novitora\.com\/samples\//.test(url);
+      const w = ways.isLedByNames || f.isOurs ? n : "";
+      if (/missing/.test(w)) throw err("file_unreachable", "The link answered 404: there is nothing there.", "file");
+      if (/private/.test(w) && !Object.keys(headers).length)
         throw err(
           "file_access_denied",
           "The link answered 401: it wants a sign-in. Send the file, or fetch it with POST /v1/files/import and headers.",
           "file",
         );
-      if (/timeout/.test(n)) throw err("file_unreachable", "The other server did not answer in time.", "file", true);
+      if (/timeout/.test(w)) throw err("file_unreachable", "The other server did not answer in time.", "file", true);
       if (/page\.html/.test(n) && !o.html)
         throw err(
           "file_is_web_page",
@@ -273,9 +293,9 @@ export async function fetchLink(c, f, url, headers, o) {
               : "send from_format = html to convert, or use capture-webpage."),
           "file",
         );
-      if (/refused/.test(n))
+      if (/refused/.test(w))
         throw err("content_refused", "We cannot work on this file. The law, safety or our rules forbid it.", "file");
-      f.bytes = Buffer.from(/empty/.test(n) ? "" : `sample file ${n}`);
+      f.bytes = Buffer.from(/empty/.test(w) ? "" : `sample file ${n}`);
       f.format = /page\.html/.test(n) ? "html" : known(ext(f.name)) || ext(n);
     } else {
       let at = new URL(url);
@@ -316,6 +336,12 @@ export async function fetchLink(c, f, url, headers, o) {
                   "The link was sent on to an address that does not start with https://.",
                   "file",
                 );
+              if (to.username || to.password)
+                throw err(
+                  "file_unreachable",
+                  "The link was sent on to an address with a name and password in it.",
+                  "file",
+                );
               if (to.origin !== at.origin) headers = {};
               at = to;
               continue;
@@ -336,9 +362,8 @@ export async function fetchLink(c, f, url, headers, o) {
               r.status === 202 || r.status === 408 || r.status === 429 || r.status >= 500,
             );
           full();
-          const packed = r.headers.get("content-encoding");
-          if (packed && packed !== "identity")
-            throw err("file_unreachable", "The other server sent it packed, and we did not ask for that.", "file");
+          if (!/^(|identity|gzip|x-gzip|deflate|br|zstd)$/i.test(r.headers.get("content-encoding") ?? ""))
+            throw err("file_unreachable", "The other server packed the file in a way that we cannot open.", "file");
           if (!r.body || r.status === 204) throw err("file_empty", "The link answered, but with no content.", "file");
           const parts = [];
           let n = 0;
@@ -360,9 +385,11 @@ export async function fetchLink(c, f, url, headers, o) {
             } catch {
               /* the plain one will do */
             }
-          if (!o.named) f.name = plainName(said || nameOf(at));
+          // A link that says no kind of file leads to an address that does.
+          const byLink = [url, at].map(nameOf).find(ext) ?? nameOf(at);
+          if (!o.named) f.name = plainName(said || byLink);
           f.format = kindOf(f.bytes, f.name, r.headers.get("content-type"));
-          if (f.format === "html" && !o.html && ![said, nameOf(at)].some((n) => ext(n) === "html")) {
+          if (f.format === "html" && !o.html && ![said, nameOf(url)].some((n) => ext(n) === "html")) {
             f.format = null;
             throw err(
               "file_is_web_page",
@@ -389,16 +416,20 @@ export async function fetchLink(c, f, url, headers, o) {
     if (f.status === "importing") {
       f.bytes = null;
       f.status = "failed";
+      const cannotUnpack = /^Z_|incorrect header/.test(e.cause?.code ?? e.message);
       const brokeOff = e.message === "terminated" || e.cause?.code === "UND_ERR_SOCKET";
+      if (e.docs_url) e.param = null; // the file has no fields
       f.error = e.docs_url
         ? e
         : err(
             "file_unreachable",
-            brokeOff
-              ? "The connection broke off before all of it was here."
-              : "The other server did not answer in time.",
+            cannotUnpack
+              ? "The other server packed the file in a way that we cannot open."
+              : brokeOff
+                ? "The connection broke off before all of it was here."
+                : "The other server did not answer in time.",
             "file",
-            true,
+            !cannotUnpack,
           );
     }
   }
@@ -440,7 +471,7 @@ export function came(a, n, from) {
 }
 // One string from the body becomes a file, or a job whose result we wait for.
 export function takeFile(c, v, param, o = { sum: { n: 0 } }) {
-  const label = ["file", "files"].includes(param) ? null : param;
+  const label = /^files?\b/.test(param) ? null : param;
   if (Buffer.isBuffer(v?.bytes)) {
     onlySamples(c, v.bytes, param);
     mayCome(c);
@@ -465,13 +496,13 @@ export function takeFile(c, v, param, o = { sum: { n: 0 } }) {
   }
   if (v.startsWith("file_")) {
     const f = c.a.files.get(v);
-    if (!may(c, f) || f.status === "deleted" || (past(f) && !needed(f)))
+    if (!may(c, f) || over(f))
       throw new Fail(
         "file_not_found",
         `There is no file "${v}", or it has been deleted. Check the id, or send the file again.`,
         param,
       );
-    arrived(f, true);
+    arrived(f, true, param);
     if (f.bytes && !f.made) onlySamples(c, f.bytes, param);
     if (f.status === "failed") {
       const e = new Fail(f.error.code, `${v} never arrived. ${f.error.message}`, param);
@@ -499,7 +530,7 @@ export function takeFile(c, v, param, o = { sum: { n: 0 } }) {
         `${v} made no files.${j.files.length ? ` It read ${j.files[0].id}: give that.` : ""}`,
         param,
       );
-    if (j.status === "succeeded" && !main(j).every(usable))
+    if (j.status === "succeeded" && !main(j).every(alive))
       throw new Fail("file_not_found", `The files of ${v} have been deleted.`, param);
     if (depth(j) >= 10) throw new Fail("invalid_option", "At most 10 jobs can wait on one another.", param);
     return j;

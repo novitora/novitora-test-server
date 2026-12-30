@@ -1,0 +1,19 @@
+[
+  {
+    "case": "account",
+    "where": "caller\\.scopes",
+    "always": true,
+    "why": "A key with other rights."
+  },
+  {
+    "case": "tool .*",
+    "where": "warnings(\\[\\].*)?",
+    "always": true,
+    "why": "What a job warns of depends on the file, and this server does not look into files."
+  },
+  {
+    "case": "tool read-bank-statement",
+    "where": "data\\.transactions\\[\\]\\.money_(in|out)",
+    "why": "The first payment of our sample statement goes out, the one here comes in."
+  }
+]

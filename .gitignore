@@ -4,3 +4,11 @@ node_modules/
 /results/
 __pycache__/
 .DS_Store
+for-node/server/
+for-node/LICENSE
+for-node/index.d.cts
+for-python/LICENSE
+for-python/dist/
+*.tgz
+.venv/
+!server/results/example.tgz
