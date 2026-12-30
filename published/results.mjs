@@ -98,14 +98,23 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const names = values.places.split(",");
   const places = all.filter(({ place }) => names.includes(place));
   if (places.length !== names.length) throw new Error(`places.json does not know all of: ${values.places}`);
+  // actions/download-artifact creates a subfolder per artifact only when more than one is downloaded;
+  // with a single artifact (the usual hourly run with linux alone), <place>.json lands directly in folder.
   const given = new Map();
-  for (const { place } of places)
-    given.set(
-      place,
-      await readFile(join(folder, place, "tries.json"), "utf8")
+  for (const { place } of places) {
+    let parsed = null;
+    for (const candidate of [
+      join(folder, place, `${place}.json`),
+      join(folder, `${place}.json`),
+      join(folder, place, "tries.json"),
+    ]) {
+      parsed = await readFile(candidate, "utf8")
         .then(JSON.parse)
-        .catch(() => null),
-    );
+        .catch(() => null);
+      if (parsed !== null) break;
+    }
+    given.set(place, parsed);
+  }
   // No file is the first run. One that cannot be read is an error, or the earlier runs would be lost.
   const before = existsSync(file) ? JSON.parse(await readFile(file, "utf8")) : null;
   const after = addRun(before, {
