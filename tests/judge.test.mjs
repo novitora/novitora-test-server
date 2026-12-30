@@ -46,3 +46,13 @@ test("too early is not slow", () => {
   assert.equal(isOnlySlow(waited(12)), false);
   assert.equal(isOnlySlow([...waited(2500), "exit code 1, and should be 0"]), false);
 });
+
+test("only who was ended by force may be silent", () => {
+  const silent = (isForced) =>
+    judge(
+      { exits: [130] },
+      { ...all, runs: [{ ...run, answer: null, exit: 1, isForced }], before: {}, scenario: {}, outside: [] },
+    );
+  assert.deepEqual(silent(true), []);
+  assert.equal(silent(false).length, 2);
+});

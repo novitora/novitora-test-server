@@ -174,14 +174,14 @@
     "files": {
       "in/a.docx": "",
       "in/drafts/b.docx": "",
-      "in/Drafts/deep/c.docx": ""
+      "in/old/Drafts/deep/c.docx": ""
     },
     "run": {
       "args": [
         "convert",
         "in/a.docx",
         "in/drafts/*.docx",
-        "in/Drafts/**/*.docx",
+        "in/old/Drafts/**/*.docx",
         "--exclude",
         "drafts",
         "--to",
