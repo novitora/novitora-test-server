@@ -140,6 +140,9 @@ const messages = [
   }),
   live("by-the-real-clock", "Signed now, and compared with the clock of this computer.", "accepted", 0),
   live("too-old-by-the-real-clock", "Ten minutes old by the clock of this computer.", "refused", 600),
+  message("without-an-id-in-its-body", "The id that counts is the signed one, in the header.", "accepted", {
+    body: JSON.stringify({ ...JSON.parse(RIGHT), id: undefined }),
+  }),
 ];
 writeFileSync(join(import.meta.dirname, "messages.json"), `${JSON.stringify({ messages }, null, 2)}\n`);
 console.log(`${messages.length} messages`);

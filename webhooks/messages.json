@@ -388,6 +388,21 @@
       },
       "now": null,
       "expect": "refused"
+    },
+    {
+      "id": "without-an-id-in-its-body",
+      "why": "The id that counts is the signed one, in the header.",
+      "body": "{\"type\":\"job.succeeded\",\"timestamp\":\"2026-12-22T16:26:40Z\",\"data\":{\"id\":\"job_suite0000000000001\",\"tool\":\"convert\",\"status\":\"succeeded\"}}",
+      "headers": {
+        "webhook-id": "evt_suite0000000000001",
+        "webhook-timestamp": "1798000000",
+        "webhook-signature": "v1,epK+G4/+IZSZclBMW9zbHuwvdifuStjjCzXD6hDuoE8="
+      },
+      "with": {
+        "secret": "whsec_dGhlIHNlY3JldCBvZiB0aGUgc3VpdGUt"
+      },
+      "now": 1798000000,
+      "expect": "accepted"
     }
   ]
 }
