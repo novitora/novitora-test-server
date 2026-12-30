@@ -14,6 +14,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -134,6 +135,15 @@ const GRANTED = {
 };
 /** What the examples for a server take beside our library. */
 const SERVERS = ["express", "fastify"];
+/** The stand-ins of examples/stores.mjs, under the names of the real packages, and what a Worker has without an import. */
+const WORKER = "what-a-worker-has";
+const STORES = {
+  "@aws-sdk/client-s3": ["GetObjectCommand", "S3Client"],
+  "@aws-sdk/lib-storage": ["Upload"],
+  "@azure/storage-blob": ["BlobServiceClient"],
+  "@google-cloud/storage": ["Storage"],
+  [WORKER]: ["env", "FixedLengthStream"],
+};
 /** What the strict compiler says only because plain JavaScript names no types. */
 const NO_TYPES = new Set([7005, 7006, 7016, 7031, 7034]);
 const node = async (room, readme) => {
@@ -145,6 +155,15 @@ const node = async (room, readme) => {
   for (const one of [...SERVERS, "@opentelemetry/api"]) {
     mkdirSync(dirname(join(folder, "node_modules", one)), { recursive: true });
     symlinkSync(join(HERE, "tools/node_modules", one), join(folder, "node_modules", one));
+  }
+  for (const [one, names] of Object.entries(STORES)) {
+    const at = join(folder, "node_modules", one);
+    mkdirSync(at, { recursive: true });
+    for (const ending of ["mjs", "d.mts"]) {
+      cpSync(join(HERE, `examples/stores.${ending}`), join(at, `stores.${ending}`));
+      writeFileSync(join(at, `index.${ending}`), `export { ${names.join(", ")} } from "./stores.mjs";\n`);
+    }
+    writeFileSync(join(at, "package.json"), '{ "type": "module", "exports": "./index.mjs" }\n');
   }
   writeFileSync(join(folder, "package.json"), '{ "private": true, "type": "module" }\n');
   const settings = {
@@ -169,7 +188,7 @@ const node = async (room, readme) => {
       );
     else unknown("node", block);
   }
-  const imported = new Map([["Novitora", "@novitora/sdk"]]);
+  const imported = new Map([["Novitora", "@novitora/sdk"], ...STORES[WORKER].map((one) => [one, WORKER])]);
   for (const { code } of examples)
     for (const [, names, from] of code.matchAll(/^import \{(.*?)\} from "(.*?)"/gms))
       for (const name of names
@@ -219,7 +238,12 @@ const node = async (room, readme) => {
     });
   }
   program.emit();
-  const env = { NOVITORA_API_KEY: KEY, MY_KEY: KEY, NOVITORA_BASE_URL: room.address };
+  const env = {
+    NOVITORA_API_KEY: KEY,
+    MY_KEY: KEY,
+    NOVITORA_BASE_URL: room.address,
+    AZURE_STORAGE_CONNECTION_STRING: "UseDevelopmentStorage=true",
+  };
   const numbered = examples.map((block, i) => ({
     block,
     i,
@@ -248,10 +272,17 @@ const node = async (room, readme) => {
         false,
         `Nobody calls this server: it neither listens at a port nor exports POST.\n${block.code}`,
       );
-    const command = isCalled
-      ? ["node", join(HERE, "examples/webhook.mjs"), program, ...(port ? [`http://127.0.0.1:${port}${path}`] : [])]
-      : ["node", program];
+    const isUpload = isCalled && /\bfromStream\(request\.body\b/.test(block.code);
+    const command = isUpload
+      ? ["node", join(HERE, "examples/upload.mjs"), program]
+      : isCalled
+        ? ["node", join(HERE, "examples/webhook.mjs"), program, ...(port ? [`http://127.0.0.1:${port}${path}`] : [])]
+        : ["node", program];
     const { code, out, err } = await room.run(newest, command, { cwd: own, env, write: [work], seconds: 50 });
+    const isStore = Object.keys(STORES).some((one) => block.code.includes(`"${one}"`)) || heads[i].has("env");
+    const saved = isStore ? globSync("stored/*", { cwd: own }).filter((one) => statSync(join(own, one)).size) : [];
+    if (code === 0 && isStore && !saved.length)
+      return tell(what, false, `It saved nothing in the store.\n${block.code}`);
     tell(what, code === 0, `ended with ${code}\n${block.code}\n${out}${err}`);
   };
   await each(
