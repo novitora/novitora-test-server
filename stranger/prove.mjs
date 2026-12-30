@@ -1,12 +1,13 @@
 // Does the try notice when a package is broken? Takes the published packages, breaks each copy in one place, and wants the try to
-// name that place. A step that was never red proves nothing. Run it after every change to `try.mjs` or `proxy.mjs`.
+// name that place. A step that was never red proves nothing. Every kind also has an untouched copy, which has to pass, and a copy
+// whose registry is away, which has to say nothing about the package. Run it after every change here.
 //
 //   node stranger/prove.mjs [<part of a name>]
 //
 // It needs what `try.mjs` needs, and Python 3. Nothing is published: the broken copies lie in a folder that is deleted at the
 // end. About 30 jobs of the test key, less than a minute.
 import { spawn, spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -77,10 +78,26 @@ const swap = (from, to) => (text) => {
   if (!text.includes(from)) throw new Error(`"${from}" is not there any more`);
   return text.replaceAll(from, to);
 };
+/** Nothing listens there. */
+const AWAY = "http://127.0.0.1:9/";
+const UNTOUCHED = "untouched";
+const NO_REGISTRY = "its registry is away";
+const HANGS = "hangs while it converts";
+const same = (text) => text;
+/** So that npm has something to fetch: a package that exists. */
+const needsAnother = inJson((facts) => {
+  facts.dependencies = { ms: "2.1.3" };
+});
+const inAction = `novitora-convert-action-${versions.action}`;
 /** Name, package, file, the change, and the step that has to be named. No change: the file goes. No step: it has to pass. */
 const CASES = [
-  ["untouched", "node", "package/README.md", (text) => text, null],
-  ["untouched", "cli", "package/README.md", (text) => text, null],
+  [UNTOUCHED, "node", "package/README.md", same, null],
+  [UNTOUCHED, "cli", "package/README.md", same, null],
+  [UNTOUCHED, "python", "novitora/_client.py", same, null],
+  [UNTOUCHED, "action", `${inAction}/README.md`, same, null],
+  [NO_REGISTRY, "node", "package/package.json", needsAnother, null],
+  [NO_REGISTRY, "cli", "package/package.json", needsAnother, null],
+  [NO_REGISTRY, "python", "novitora/_client.py", same, null],
   [
     "needs a package that does not exist",
     "node",
@@ -100,7 +117,7 @@ const CASES = [
     "install",
   ],
   ["came without its README", "node", "package/README.md", null, "install"],
-  ["came without its file", "action", `novitora-convert-action-${versions.action}/dist/index.mjs`, null, "install"],
+  ["came without its file", "action", `${inAction}/dist/index.mjs`, null, "install"],
   ["can't be imported", "node", "package/dist/esm/node.js", (text) => `import "./gone.js";\n${text}`, "first_call"],
   [
     "its README names a function that is not there",
@@ -156,6 +173,17 @@ const CASES = [
   ],
   ["can't be imported", "cli", "package/dist/cli.js", (text) => `${text}\nimport "./gone.js";\n`, "first_call"],
   [
+    HANGS,
+    "cli",
+    "package/dist/cli.js",
+    (text) =>
+      text.replace(
+        /^#!.*\n/,
+        '$&if (process.argv.includes("--again")) await new Promise(() => setInterval(() => {}, 1000));\n',
+      ),
+    "whole_job",
+  ],
+  [
     "can't be imported",
     "python",
     "novitora/_client.py",
@@ -175,18 +203,26 @@ const CASES = [
   [
     "names a file that is not there",
     "action",
-    `novitora-convert-action-${versions.action}/action.yml`,
+    `${inAction}/action.yml`,
     swap("main: dist/index.mjs", "main: dist/gone.mjs"),
     "install",
   ],
   [
     "does not start",
     "action",
-    `novitora-convert-action-${versions.action}/dist/index.mjs`,
+    `${inAction}/dist/index.mjs`,
     (text) => `throw new Error("broken on purpose");\n${text}`,
     "whole_job",
   ],
 ];
+
+// A new kind is not proven before it has both. One that installs nothing has no registry that could be away.
+for (const file of readdirSync(join(import.meta.dirname, "kinds")).filter((one) => one.endsWith(".mjs"))) {
+  const kind = file.slice(0, -4);
+  const { trouble } = await import(`./kinds/${file}`);
+  for (const name of trouble ? [UNTOUCHED, NO_REGISTRY] : [UNTOUCHED])
+    if (!CASES.some((one) => one[0] === name && one[1] === kind)) throw new Error(`${kind} has no copy "${name}"`);
+}
 
 const wanted = process.argv[2] ?? "";
 const jobs = CASES.map((one, index) => [index, ...one]).filter(([, name, kind]) => `${kind} ${name}`.includes(wanted));
@@ -201,6 +237,9 @@ const next = async () => {
     const folder = join(root, `packed-${index}`);
     pack(kind, copy, folder);
     const args = [join(import.meta.dirname, "try.mjs"), kind, versions[kind], "--from", "folder", "--folder", folder];
+    if (name === NO_REGISTRY) args.push("--registry", AWAY);
+    // Everything before that is over in some seconds.
+    if (name === HANGS) args.push("--minutes", "0.25");
     const line = await new Promise((done) => {
       const child = spawn(process.execPath, args, { stdio: ["ignore", "pipe", "inherit"] });
       let out = "";
@@ -210,7 +249,9 @@ const next = async () => {
       child.on("close", () => done(out.trim().split("\n").at(-1)));
     });
     const said = JSON.parse(line);
-    const isRight = said.outcome === (step ? "failed" : "ok") && said.step === step;
+    const outcome = name === NO_REGISTRY ? "no_fault" : step ? "failed" : "ok";
+    const isRight =
+      said.outcome === outcome && said.step === step && (outcome !== "no_fault" || said.reason === "setup");
     if (!isRight) wrong++;
     console.log(
       `${isRight ? "ok " : "BAD"} ${kind}: ${name} -> ${said.outcome} ${said.step ?? ""} ${said.error ?? ""}`,
