@@ -1,21 +1,27 @@
-# The stranger's try
+# Try as a stranger
 
-Tries a published version of our packages the way somebody does who knows only the README. It talks to the real API, so it is
-no part of `npm test`, which never leaves the machine.
+`try.mjs` does what somebody does who has never heard of this code and opens a package's README for the first time. It
+installs one exact version into an empty folder, copies the install command and the first example from the README itself,
+runs it against the real API with a free test key, and checks that the output file is really a PDF with the text from
+[invoice.docx](invoice.docx).
 
 ```sh
-export NOVITORA_API_KEY=nvt_test_eu_...            # a free test key
-node stranger/try.mjs node 1.7.0 --from npm        # or: cli … npm, python … pypi, action … github
-docker build -t stranger stranger && docker run --rm --init --cap-drop ALL -e NOVITORA_API_KEY stranger node 1.7.0 --from npm
+NOVITORA_API_KEY=<a test key> node stranger/try.mjs node 1.7.0 --from npm
+NOVITORA_API_KEY=<a test key> node stranger/try.mjs python 1.7.0 --from folder --folder out/
 ```
 
-It installs the version with the line from the README, runs the README's first example unchanged, and checks a signed webhook.
-Then a small proxy loses the answer to a start and breaks a download off in the middle: one job may be paid, and the saved
+Then a small proxy loses the answer to a start and breaks a download off in the middle; the package has to recover, and the
 file has to be whole. The last line is JSON, and the exit code says the same: 0 it works, 1 it doesn't, 2 nothing can be said.
 All options and every `step` stand at the head of [try.mjs](try.mjs). A second is enough for most steps, 10 to 20 for all.
 
-**Changed something here?** `node stranger/prove.mjs` breaks copies of the published packages in 17 ways and wants each one named.
-Half a minute. A new step needs a break of its own there: one that was never red proves nothing.
+**Changed something here?** `node stranger/prove.mjs` breaks copies of the published packages in 18 ways and wants each one named.
+It also wants an untouched copy of every package to pass, and no fault found where only the registry is away. Half a minute. A
+new step needs a break of its own there: one that was never red proves nothing.
+
+**A new kind of package** is one file, `kinds/<kind>.mjs`, that says what [try.mjs](try.mjs) can't know: the package's name, its
+registry, how it is installed and what its installer says when the registry is in the way. `prove.mjs` stops until the kind has an
+untouched copy and one without a registry there. When it needs other programs than Node.js and Python, it brings an image of its
+own, `Dockerfile.<kind>`.
 
 ## The test server
 
