@@ -66,13 +66,13 @@ jobs:
           NOVITORA_API_KEY: ${{ secrets.SDK_WATCH_API_KEY }}
         run: |
           code=0
-          node published/run.mjs linux tries.json ${TRIAL:+--broken=node=broken} || code=$?
+          node published/run.mjs linux linux.json ${TRIAL:+--broken=node=broken} || code=$?
           [ "$code" -le 1 ] || exit "$code"
           [ "$code" -eq 0 ] || echo "failed=true" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: linux
-          path: tries.json
+          path: linux.json
           retention-days: 7
 
   results:
@@ -133,11 +133,11 @@ jobs:
         env:
           NOVITORA_API_KEY: ${{ secrets.SDK_WATCH_API_KEY }}
           PLACE: ${{ matrix.place }}
-        run: node published/run.mjs "$PLACE" tries.json --again-after 60 ${TRIAL:+--broken=node=broken} || [ $? -eq 1 ]
+        run: node published/run.mjs "$PLACE" "$PLACE.json" --again-after 60 ${TRIAL:+--broken=node=broken} || [ $? -eq 1 ]
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: ${{ matrix.place }}
-          path: tries.json
+          path: ${{ matrix.place }}.json
           retention-days: 7
 
   all-results:

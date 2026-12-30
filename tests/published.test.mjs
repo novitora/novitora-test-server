@@ -283,3 +283,23 @@ test("earlier results that cannot be read stop the run instead of being lost", a
   assert.equal(await readFile(file, "utf8"), '{"format":1,"runs":[');
   await rm(folder, { recursive: true });
 });
+
+test("single-artifact flat files and multi-artifact folders are both read for the right place", async () => {
+  const folder = await mkdtemp(join(tmpdir(), "published-test-"));
+  const file = join(folder, "published.json");
+  const cwd = new URL("..", import.meta.url);
+  const ok = (pkg) => JSON.stringify([{ package: pkg, version: "1.9.0", runtime: "node 24.0.0", outcome: "ok" }]);
+  // Single-artifact download puts linux.json directly in the folder, with no linux/ subfolder.
+  await writeFile(join(folder, "linux.json"), ok("node"));
+  const flat = spawnSync(
+    process.execPath,
+    ["published/results.mjs", folder, file, "--places", "linux,windows", "--id", "1", "--started", "2027-01-05"],
+    { cwd },
+  );
+  assert.equal(flat.status, 0);
+  const afterFlat = JSON.parse(await readFile(file, "utf8")).runs[0].tries;
+  assert.equal(afterFlat.find((t) => t.place === "linux" && t.package === "node").outcome, "ok");
+  // linux.json must never be misattributed to windows.
+  assert.equal(afterFlat.find((t) => t.place === "windows" && t.package === "node").reason, "no_machine");
+  await rm(folder, { recursive: true });
+});
