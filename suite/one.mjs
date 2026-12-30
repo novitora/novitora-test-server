@@ -69,6 +69,14 @@ export const inside = (folder, path) => {
   return whole;
 };
 
+/** Where a link lies, when what it leads to is in the folder of the scenario too. */
+export const linkInside = (folder, path, to) => {
+  const link = inside(folder, path);
+  const target = resolve(dirname(link), to);
+  if (target !== folder) inside(folder, target);
+  return link;
+};
+
 const write = async (path, text) => {
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, text);
@@ -96,7 +104,7 @@ const makeFiles = async (folder, { run = {}, files = {}, many = {}, before = {},
   // Holes, not bytes: a file of 4 GB takes no room.
   for (const [path, size] of Object.entries(sizes)) await truncate(inside(folder, path), size);
   for (const [path, text] of Object.entries(before)) await write(inside(folder, path), text);
-  for (const [path, to] of Object.entries(links)) await symlink(to, inside(folder, path));
+  for (const [path, to] of Object.entries(links)) await symlink(to, linkInside(folder, path, to));
   return new Set([...Object.keys(all), ...Object.keys(links)]);
 };
 

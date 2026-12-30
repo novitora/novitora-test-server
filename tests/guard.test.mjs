@@ -8,7 +8,7 @@ import { networkInterfaces, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { wholeAddress } from "../suite/guard.mjs";
-import { CLIENTS, inside } from "../suite/one.mjs";
+import { CLIENTS, inside, linkInside } from "../suite/one.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
 const WRONG = [
@@ -101,4 +101,12 @@ test("no path of a scenario leads out of its folder", () => {
   assert.equal(inside(work, "in/a.docx"), join(work, "in", "a.docx"));
   for (const path of ["..", ".", "", "../work-of-another", "in/../../home", "/etc", "in/../.."])
     assert.throws(() => inside(work, path), /leads out/, path);
+});
+
+test("a link of a scenario leads to nothing outside its folder", () => {
+  const work = resolve(tmpdir(), "work");
+  assert.equal(linkInside(work, "in/link", "../out"), join(work, "in", "link"));
+  assert.equal(linkInside(work, "in/link", ".."), join(work, "in", "link"));
+  for (const to of ["../..", "../../work-of-others", "../../etc", resolve("/etc")])
+    assert.throws(() => linkInside(work, "in/link", to), /leads out/, to);
 });
