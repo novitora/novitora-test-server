@@ -23,6 +23,9 @@
     "yaml": "2.9.1"
   },
   "overrides": {
-    "@lezer/lr": "1.4.13"
+    "@lezer/lr": "1.4.13",
+    "glob": "15.0.20",
+    "minimatch": "11.0.31",
+    "parse5": "8.1.1"
   }
 }

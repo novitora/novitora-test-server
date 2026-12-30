@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Uptraff Ltd (Novitora). Licensed under the MIT License (see LICENSE).
-// Usage: node places/size.mjs <folder made by packages.mjs> [--json]
+// Usage: node places/size.mjs <folder made by packages.mjs> [--only node|cli|python|action] [--json]
 // Weighs what a customer downloads and what a visitor of a web page downloads, against the limits in places.json. Growing
 // past a limit takes somebody who raises the number there and says why. It also refuses files that nobody can use: a
 // source map whose source is not in the package leads nowhere.
@@ -10,23 +10,14 @@ import { dirname, join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { fail, flags, HERE, isGreen, isKnown, places } from "./lib.mjs";
 
-const { rest, options } = flags(process.argv.slice(2), [], ["json"]);
+const { rest, options } = flags(process.argv.slice(2), ["only"], ["json"]);
+if (options.only && !["node", "cli", "python", "action"].includes(options.only))
+  fail("--only takes node, cli, python or action");
+const want = (one) => !options.only || options.only === one;
 const packages = resolve(rest[0] ?? fail("name the folder made by packages.mjs"));
-const esbuild = createRequire(join(HERE, "tools/package.json"))("esbuild");
 const sdk = join(packages, "node/node_modules/@novitora/sdk");
 const { node, cli, python } = JSON.parse(readFileSync(join(packages, "installed.json"), "utf8"));
 
-const page = await esbuild
-  .build({
-    stdin: { contents: 'export { Novitora } from "@novitora/sdk";', resolveDir: join(packages, "node") },
-    bundle: true,
-    minify: true,
-    write: false,
-    format: "esm",
-    platform: "browser",
-    logLevel: "silent",
-  })
-  .catch((error) => fail(`the part for web pages cannot be bundled: ${error.message}`));
 const filesOf = (folder) =>
   readdirSync(folder, { recursive: true, withFileTypes: true })
     .filter((one) => one.isFile())
@@ -34,13 +25,33 @@ const filesOf = (folder) =>
     .filter((one) => !one.slice(folder.length).includes("node_modules"));
 const weigh = (folder) => filesOf(folder).reduce((sum, one) => sum + statSync(one).size, 0);
 
-const measured = {
-  "web page, zipped": gzipSync(page.outputFiles[0].contents, { level: 9 }).length,
-  "@novitora/sdk, packed": statSync(node.file).size,
-  "@novitora/sdk, installed": weigh(sdk),
-  "novitora (npm), packed": statSync(cli.file).size,
-  "novitora (PyPI), packed": statSync(python.file).size,
-};
+const measured = {};
+if (want("node")) {
+  if (!node?.file) fail("node is not installed");
+  const esbuild = createRequire(join(HERE, "tools/package.json"))("esbuild");
+  const page = await esbuild
+    .build({
+      stdin: { contents: 'export { Novitora } from "@novitora/sdk";', resolveDir: join(packages, "node") },
+      bundle: true,
+      minify: true,
+      write: false,
+      format: "esm",
+      platform: "browser",
+      logLevel: "silent",
+    })
+    .catch((error) => fail(`the part for web pages cannot be bundled: ${error.message}`));
+  measured["web page, zipped"] = gzipSync(page.outputFiles[0].contents, { level: 9 }).length;
+  measured["@novitora/sdk, packed"] = statSync(node.file).size;
+  measured["@novitora/sdk, installed"] = weigh(sdk);
+}
+if (want("cli")) {
+  if (!cli?.file) fail("cli is not installed");
+  measured["novitora (npm), packed"] = statSync(cli.file).size;
+}
+if (want("python")) {
+  if (!python?.file) fail("python is not installed");
+  measured["novitora (PyPI), packed"] = statSync(python.file).size;
+}
 const wrong = [];
 let lostMaps = 0;
 for (const [what, bytes] of Object.entries(measured)) {
@@ -54,7 +65,7 @@ for (const [what, bytes] of Object.entries(measured)) {
 for (const [whose, folder] of [
   ["node", sdk],
   ["cli", join(packages, "cli/node_modules/novitora")],
-]) {
+].filter(([whose]) => want(whose))) {
   const lost = filesOf(folder)
     .filter((one) => one.endsWith(".map"))
     .filter((one) => {

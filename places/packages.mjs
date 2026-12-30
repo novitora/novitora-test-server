@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Uptraff Ltd (Novitora). Licensed under the MIT License (see LICENSE).
-// Usage: node places/packages.mjs <empty folder> [--node <version|file.tgz>] [--python <version|file.whl>]
-//                                 [--cli <version|file.tgz>] [--action <tag|folder>] [--pythons 3.11,3.15]
+// Usage: node places/packages.mjs <empty folder> [--only node,cli,python,action] [--node <version|file.tgz>]
+//                                 [--python <version|file.whl>] [--cli <version|file.tgz>] [--action <tag|folder>]
+//                                 [--pythons 3.11,3.15]
 // Puts our packages into a folder the way a customer gets them: the packed file, installed. Never our source folder.
 // Without a version it takes the newest published one. This is the only part that needs the internet: everything after it
 // runs without. It writes installed.json, which tells the other programs what there is.
@@ -11,8 +12,11 @@ import { basename, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { fail, flags, HERE, places } from "./lib.mjs";
 
-const { rest, options } = flags(process.argv.slice(2), ["node", "python", "cli", "action", "pythons"]);
+const { rest, options } = flags(process.argv.slice(2), ["only", "node", "python", "cli", "action", "pythons"]);
 if (rest.length !== 1) fail("name one folder: node places/packages.mjs <empty folder>");
+const ALL = ["node", "cli", "python", "action"];
+const wanted = options.only ? options.only.split(",") : ALL;
+for (const one of wanted) if (!ALL.includes(one)) fail(`there is no package "${one}"`);
 const out = resolve(rest[0]);
 if (existsSync(out) && readdirSync(out).length) fail(`${out} is not empty`);
 mkdirSync(join(out, "files"), { recursive: true });
@@ -160,14 +164,15 @@ const action = async () => {
   return { version: tag };
 };
 
-const [node, cli, python, theAction] = await Promise.all([
-  installed("node", "@novitora/sdk", options.node),
-  installed("cli", "novitora", options.cli),
-  wheel(),
-  action(),
-]);
-const found = { node, cli, python, action: theAction };
+const make = {
+  node: () => installed("node", "@novitora/sdk", options.node),
+  cli: () => installed("cli", "novitora", options.cli),
+  python: () => wheel(),
+  action: () => action(),
+};
+const found = Object.fromEntries(await Promise.all(wanted.map(async (one) => [one, await make[one]()])));
 writeFileSync(join(out, "installed.json"), `${JSON.stringify(found, null, 2)}\n`);
-console.log(
-  `packages: node ${node.version}, cli ${cli.version}, python ${python.version} for ${python.pythons.join(", ")}, action ${theAction.version}`,
+const shown = Object.entries(found).map(([name, one]) =>
+  name === "python" ? `python ${one.version} for ${one.pythons.join(", ")}` : `${name} ${one.version}`,
 );
+console.log(`packages: ${shown.join(", ")}`);

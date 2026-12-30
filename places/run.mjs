@@ -55,13 +55,16 @@ const node = (program) => [
 const python = (set, program) => [["python,asyncio", `python/${set}`, program]];
 
 /** Python in a program that splits into processes: places/forked/ makes the client before the split. */
-const newestPython = installed.python.pythons.at(-1);
+const installedPythons = installed.python?.pythons ?? [];
+const newestPython = installedPythons.at(-1);
 const servers = (program) =>
-  places.servers.map(({ name, how }) => ({
-    name: `Python ${newestPython} in ${name}`,
-    image: images.python[newestPython],
-    work: [["python", `python/${newestPython}-newest`, program, how]],
-  }));
+  newestPython
+    ? places.servers.map(({ name, how }) => ({
+        name: `Python ${newestPython} in ${name}`,
+        image: images.python[newestPython],
+        work: [["python", `python/${newestPython}-newest`, program, how]],
+      }))
+    : [];
 
 /** A page or a function without a disk: places/web/ takes it through the same scenarios. */
 const web = () =>
@@ -89,7 +92,7 @@ const onLinux = () => [
     alpine: true,
     work: [["action", "action", "node"]],
   },
-  ...installed.python.pythons.flatMap((version) =>
+  ...installedPythons.flatMap((version) =>
     ["newest", "oldest"].map((set) => ({
       name: `Python ${version}, ${set} dependencies`,
       image: images.python[version],
@@ -97,7 +100,7 @@ const onLinux = () => [
     })),
   ),
   ...Object.entries(images["python-alpine"])
-    .filter(([version]) => installed.python.pythons.includes(version))
+    .filter(([version]) => installedPythons.includes(version))
     .map(([version, image]) => ({
       name: `Python ${version}, Alpine`,
       image,
@@ -111,7 +114,7 @@ const onLinux = () => [
 /** Outside Linux the machine itself is the place, with every Node.js that PLACES_NODES names and every Python that uv finds. */
 const onThisMachine = async () => {
   const nodes = JSON.parse(process.env.PLACES_NODES ?? "{}"); // {"24": "/path/to/node"}
-  const pythons = await each(installed.python.pythons, 3, async (version) => {
+  const pythons = await each(installedPythons, 3, async (version) => {
     const { code, out, err } = await execute("uv", ["python", "find", "--no-project", version], 60);
     return { version, program: code === 0 ? out.trim() : null, missing: code === 0 ? null : err.trim() };
   });
@@ -148,7 +151,7 @@ const onThisMachine = async () => {
       })),
     ),
     // Windows cannot split a process, and on macOS Celery does not: there each of its processes makes a client of its own.
-    ...(system === "Windows"
+    ...(system === "Windows" || !pythons.length
       ? []
       : servers(pythons.at(-1).program)
           .filter(({ work: [[, , , how]] }) => how !== "celery")
@@ -264,12 +267,10 @@ const tryPlace = async (place) => {
             "/tmp:exec,mode=1777,size=1g",
             "--shm-size",
             "512m",
-            "-v",
-            `${installed.node.file}:/sdk.tgz:ro`,
-            "-v",
-            `${join(folder, "python/servers")}:/servers:ro`,
-            "-e",
-            "PLACES_SDK=/sdk.tgz",
+            ...(installed.node?.file ? ["-v", `${installed.node.file}:/sdk.tgz:ro`, "-e", "PLACES_SDK=/sdk.tgz"] : []),
+            ...(existsSync(join(folder, "python/servers"))
+              ? ["-v", `${join(folder, "python/servers")}:/servers:ro`]
+              : []),
             "-e",
             "HOME=/tmp",
             "-e",

@@ -384,6 +384,8 @@ const cli = async (room, readme) => {
         .trim()
         .split("\n");
       // Events go to a program of the reader, which has the secret that `listen` showed.
+      if (secret && block.code.includes("novitora trigger") && !existsSync(join(packages, "node")))
+        fail("cli examples need node too: packages.mjs --only cli,node");
       const receiver =
         secret && block.code.includes("novitora trigger")
           ? `NOVITORA_WEBHOOK_SECRET='${secret}' node ${join(HERE, "examples/receive.mjs")} ${join(packages, "node")} 3000 /novitora 2> receiver.log & until grep -q receives receiver.log 2> /dev/null; do sleep 0.1; done\n`

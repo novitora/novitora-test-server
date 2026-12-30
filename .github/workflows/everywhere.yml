@@ -48,20 +48,53 @@ env:
   PLACES_STRICT: ${{ inputs.package }}
 
 jobs:
-  linux:
-    name: Linux, ${{ matrix.part.name }}
+  linux-js:
+    name: Linux, Node.js, Bun, Deno, Action
+    if: inputs.package == '' || inputs.package == 'node' || inputs.package == 'cli' || inputs.package == 'action'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        part:
-          - name: "Node.js, Bun, Deno, Action"
-            only: "node.js,bun,deno,action"
-          - name: Python
-            only: python
-          - name: "pages, functions"
-            only: "chrome,firefox,safari,page made,cloudflare,supabase,jest"
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: novitora/novitora-test-server
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+      - if: inputs.artifact
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          path: given
+      - name: Get the packages as a customer does
+        id: packages
+        shell: bash
+        env:
+          PACKAGE: ${{ inputs.package }}
+        run: |
+          given=(--only "${PACKAGE:-node,cli,action}")
+          if [ -n "$PACKAGE" ]; then
+            if [ "$PACKAGE" = action ]; then file=given; else file=$(find given -name '*.tgz' -o -name '*.whl'); fi
+            [ "$(wc -l <<< "$file")" -eq 1 ] && [ -e "$file" ] || { echo "::error::the artifact has to hold one packed file, and has: $file"; exit 1; }
+            given+=("--$PACKAGE" "$file")
+          fi
+          if [ "$NEWEST" = true ]; then node places/newest.mjs; fi
+          node places/packages.mjs packages-everywhere "${given[@]}"
+      - name: Run the short list in each place
+        env:
+          PACKAGE: ${{ inputs.package }}
+        run: |
+          more=()
+          if [ -n "$PACKAGE" ]; then more+=(--for "$PACKAGE"); fi
+          if [ "$NEWEST" = true ]; then more+=(--newest); fi
+          node places/run.mjs packages-everywhere --only "node.js,bun,deno,action" "${more[@]}"
+
+  linux-python:
+    name: Linux, Python
+    if: inputs.package == '' || inputs.package == 'python'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -83,24 +116,59 @@ jobs:
         env:
           PACKAGE: ${{ inputs.package }}
         run: |
-          given=()
+          given=(--only python)
           if [ -n "$PACKAGE" ]; then
-            if [ "$PACKAGE" = action ]; then file=given; else file=$(find given -name '*.tgz' -o -name '*.whl'); fi
+            file=$(find given -name '*.whl')
             [ "$(wc -l <<< "$file")" -eq 1 ] && [ -e "$file" ] || { echo "::error::the artifact has to hold one packed file, and has: $file"; exit 1; }
-            given=("--$PACKAGE" "$file")
+            given+=(--python "$file")
+          fi
+          if [ "$NEWEST" = true ]; then node places/newest.mjs; fi
+          node places/packages.mjs packages-everywhere "${given[@]}"
+      - name: Run the short list in each place
+        run: |
+          more=()
+          if [ "$NEWEST" = true ]; then more+=(--newest); fi
+          node places/run.mjs packages-everywhere --only python "${more[@]}"
+
+  linux-web:
+    name: Linux, pages, functions
+    if: inputs.package == '' || inputs.package == 'node'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: novitora/novitora-test-server
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+      - if: inputs.artifact
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          path: given
+      - name: Get the packages as a customer does
+        id: packages
+        shell: bash
+        env:
+          PACKAGE: ${{ inputs.package }}
+        run: |
+          given=(--only node)
+          if [ -n "$PACKAGE" ]; then
+            file=$(find given -name '*.tgz')
+            [ "$(wc -l <<< "$file")" -eq 1 ] && [ -e "$file" ] || { echo "::error::the artifact has to hold one packed file, and has: $file"; exit 1; }
+            given+=(--node "$file")
           fi
           (cd places/tools && npm ci --ignore-scripts --no-audit --no-fund)
           if [ "$NEWEST" = true ]; then node places/newest.mjs; fi
           node places/packages.mjs packages-everywhere "${given[@]}"
       - name: Run the short list in each place
-        env:
-          PACKAGE: ${{ inputs.package }}
-          ONLY: ${{ matrix.part.only }}
         run: |
           more=()
-          if [ -n "$PACKAGE" ]; then more+=(--for "$PACKAGE" --may-be-none); fi
           if [ "$NEWEST" = true ]; then more+=(--newest); fi
-          node places/run.mjs packages-everywhere --only "$ONLY" "${more[@]}"
+          node places/run.mjs packages-everywhere --only "chrome,firefox,safari,page made,cloudflare,supabase,jest" "${more[@]}"
 
   checks:
     name: Examples, types, sizes
@@ -115,7 +183,8 @@ jobs:
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
-      - uses: astral-sh/setup-uv@v10.4.2
+      - if: inputs.package == '' || inputs.package == 'python'
+        uses: astral-sh/setup-uv@v10.4.2
       - if: inputs.artifact
         uses: actions/download-artifact@v8.0.2
         with:
@@ -131,22 +200,43 @@ jobs:
           if [ -n "$PACKAGE" ]; then
             if [ "$PACKAGE" = action ]; then file=given; else file=$(find given -name '*.tgz' -o -name '*.whl'); fi
             [ "$(wc -l <<< "$file")" -eq 1 ] && [ -e "$file" ] || { echo "::error::the artifact has to hold one packed file, and has: $file"; exit 1; }
-            given=("--$PACKAGE" "$file")
+            # The webhook example of the command line verifies signatures with @novitora/sdk.
+            only="$PACKAGE"
+            if [ "$PACKAGE" = cli ]; then only=cli,node; fi
+            given=(--only "$only" "--$PACKAGE" "$file")
           fi
           (cd places/tools && npm ci --ignore-scripts --no-audit --no-fund)
           if [ "$NEWEST" = true ]; then node places/newest.mjs; fi
           node places/packages.mjs packages-everywhere "${given[@]}"
-      - run: node places/examples.mjs packages-everywhere
+      - name: Examples
         if: always() && steps.packages.outcome == 'success'
+        env:
+          PACKAGE: ${{ inputs.package }}
+        run: node places/examples.mjs packages-everywhere ${PACKAGE:+--only "$PACKAGE"}
       - name: A mistake in an example is noticed
         if: always() && steps.packages.outcome == 'success'
-        run: node places/examples.mjs packages-everywhere --spoil
-      - run: node places/types.mjs packages-everywhere
+        env:
+          PACKAGE: ${{ inputs.package }}
+        run: node places/examples.mjs packages-everywhere --spoil ${PACKAGE:+--only "$PACKAGE"}
+      - name: Types
+        if: always() && steps.packages.outcome == 'success' && (inputs.package == '' || inputs.package == 'node' || inputs.package == 'python')
+        env:
+          PACKAGE: ${{ inputs.package }}
+        run: |
+          more=()
+          if [ "$PACKAGE" = node ]; then more=(--only typescript); fi
+          if [ "$PACKAGE" = python ]; then more=(--only python); fi
+          node places/types.mjs packages-everywhere "${more[@]}"
+      - name: Sizes
+        if: always() && steps.packages.outcome == 'success' && inputs.package != 'action'
+        env:
+          PACKAGE: ${{ inputs.package }}
+        run: node places/size.mjs packages-everywhere ${PACKAGE:+--only "$PACKAGE"}
+      - name: README support list
         if: always() && steps.packages.outcome == 'success'
-      - run: node places/size.mjs packages-everywhere
-        if: always() && steps.packages.outcome == 'success'
-      - run: node places/readme.mjs --installed packages-everywhere
-        if: always() && steps.packages.outcome == 'success'
+        env:
+          PACKAGE: ${{ inputs.package }}
+        run: node places/readme.mjs --installed packages-everywhere ${PACKAGE:+--only "$PACKAGE"}
 
   action:
     name: The Action as a step${{ matrix.container && ', in a container' || '' }}
@@ -221,21 +311,26 @@ jobs:
           repository: novitora/novitora-test-server
           ref: ${{ inputs.commit }}
           persist-credentials: false
-      - uses: actions/setup-node@v7.2.0
+      - if: inputs.package == '' || inputs.package == 'node' || inputs.package == 'cli'
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: 22.21.0
       # As JSON, and without a slash in the command: bash on Windows would make a path of its own out of it.
-      - shell: bash
+      - if: inputs.package == '' || inputs.package == 'node' || inputs.package == 'cli'
+        shell: bash
         run: echo "NODE_22=$(node -p 'JSON.stringify(process.execPath)')" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v7.2.0
+      - if: inputs.package == '' || inputs.package == 'node' || inputs.package == 'cli' || inputs.package == 'action'
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: 24
-      - shell: bash
+      - if: inputs.package == '' || inputs.package == 'node' || inputs.package == 'cli' || inputs.package == 'action'
+        shell: bash
         run: echo "NODE_24=$(node -p 'JSON.stringify(process.execPath)')" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
-      - uses: astral-sh/setup-uv@v10.4.2
+      - if: inputs.package == '' || inputs.package == 'python'
+        uses: astral-sh/setup-uv@v10.4.2
       - if: inputs.artifact
         uses: actions/download-artifact@v8.0.2
         with:
@@ -251,29 +346,39 @@ jobs:
           if [ -n "$PACKAGE" ]; then
             if [ "$PACKAGE" = action ]; then file=given; else file=$(find given -name '*.tgz' -o -name '*.whl'); fi
             [ "$(wc -l <<< "$file")" -eq 1 ] && [ -e "$file" ] || { echo "::error::the artifact has to hold one packed file, and has: $file"; exit 1; }
-            given=("--$PACKAGE" "$file")
+            given=(--only "$PACKAGE" "--$PACKAGE" "$file")
           fi
           (cd places/tools && npm ci --ignore-scripts --no-audit --no-fund)
           if [ "$NEWEST" = true ]; then node places/newest.mjs; fi
           node places/packages.mjs packages-everywhere "${given[@]}"
       - name: Install the other places
         shell: bash
+        env:
+          PACKAGE: ${{ inputs.package }}
         run: |
-          node=$(node -p 'JSON.stringify(process.execPath)')
-          echo "PLACES_NODES={\"22.21.0\":$NODE_22,\"24\":$NODE_24,\"26\":$node}" >> "$GITHUB_ENV"
+          node -e '
+            const nodes = { "26": process.execPath };
+            if (process.env.NODE_22) nodes["22.21.0"] = JSON.parse(process.env.NODE_22);
+            if (process.env.NODE_24) nodes["24"] = JSON.parse(process.env.NODE_24);
+            console.log("PLACES_NODES=" + JSON.stringify(nodes));
+          ' >> "$GITHUB_ENV"
           version() { node -p "/:([\\d.]+)/.exec(require('./places/places.json').images.$1)[1]"; }
-          if [ "$NEWEST" = true ]; then npm install --global bun@latest deno@latest
-          else npm install --global "bun@$(version bun)" "deno@$(version deno)"; fi
-          # On Windows npm starts them through a .cmd file, which no program can start without a shell.
-          if [ "$RUNNER_OS" = Windows ]; then
-            find "$(npm root --global)" -name bun.exe -o -name deno.exe | while read -r one; do
-              if "$one" --version > /dev/null 2>&1; then cygpath -w "$(dirname "$one")"; fi
-            done | tee -a "$GITHUB_PATH"
+          if [ -z "$PACKAGE" ] || [ "$PACKAGE" = node ]; then
+            if [ "$NEWEST" = true ]; then npm install --global bun@latest deno@latest
+            else npm install --global "bun@$(version bun)" "deno@$(version deno)"; fi
+            # On Windows npm starts them through a .cmd file, which no program can start without a shell.
+            if [ "$RUNNER_OS" = Windows ]; then
+              find "$(npm root --global)" -name bun.exe -o -name deno.exe | while read -r one; do
+                if "$one" --version > /dev/null 2>&1; then cygpath -w "$(dirname "$one")"; fi
+              done | tee -a "$GITHUB_PATH"
+            fi
+            browsers=$(node -p 'path.resolve("browsers")')
+            echo "PLAYWRIGHT_BROWSERS_PATH=$browsers" >> "$GITHUB_ENV"
+            (cd places/tools && PLAYWRIGHT_BROWSERS_PATH=$browsers node ./node_modules/playwright/cli.js install chromium firefox webkit)
           fi
-          node -p 'require("./places/places.json").python.versions.join("\n")' | xargs uv python install
-          browsers=$(node -p 'path.resolve("browsers")')
-          echo "PLAYWRIGHT_BROWSERS_PATH=$browsers" >> "$GITHUB_ENV"
-          (cd places/tools && PLAYWRIGHT_BROWSERS_PATH=$browsers node ./node_modules/playwright/cli.js install chromium firefox webkit)
+          if [ -z "$PACKAGE" ] || [ "$PACKAGE" = python ]; then
+            node -p 'require("./places/places.json").python.versions.join("\n")' | xargs uv python install
+          fi
       - name: Block the real API
         shell: bash
         run: |
@@ -284,15 +389,17 @@ jobs:
         env:
           PACKAGE: ${{ inputs.package }}
         shell: bash
-        run: node places/run.mjs packages-everywhere ${PACKAGE:+--for "$PACKAGE" --may-be-none}
+        run: node places/run.mjs packages-everywhere ${PACKAGE:+--for "$PACKAGE"}
       - name: Big files
-        if: always() && steps.packages.outcome == 'success' && inputs.package != 'cli' && inputs.package != 'action'
+        if: always() && steps.packages.outcome == 'success' && (inputs.package == '' || inputs.package == 'node' || inputs.package == 'python')
+        env:
+          PACKAGE: ${{ inputs.package }}
         shell: bash
-        run: node places/big-files.mjs packages-everywhere
+        run: node places/big-files.mjs packages-everywhere ${PACKAGE:+--only "$PACKAGE"}
 
   big-files:
     name: Linux, big files
-    if: (github.event_name == 'schedule' || inputs.long) && inputs.package != 'cli' && inputs.package != 'action'
+    if: (github.event_name == 'schedule' || inputs.long) && (inputs.package == '' || inputs.package == 'node' || inputs.package == 'python')
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -304,7 +411,8 @@ jobs:
       - uses: actions/setup-node@v7.2.0
         with:
           node-version: 26
-      - uses: astral-sh/setup-uv@v10.4.2
+      - if: inputs.package == '' || inputs.package == 'python'
+        uses: astral-sh/setup-uv@v10.4.2
       - if: inputs.artifact
         uses: actions/download-artifact@v8.0.2
         with:
@@ -316,16 +424,18 @@ jobs:
         env:
           PACKAGE: ${{ inputs.package }}
         run: |
-          given=()
+          given=(--only "${PACKAGE:-node,python}")
           if [ -n "$PACKAGE" ]; then
-            if [ "$PACKAGE" = action ]; then file=given; else file=$(find given -name '*.tgz' -o -name '*.whl'); fi
+            file=$(find given -name '*.tgz' -o -name '*.whl')
             [ "$(wc -l <<< "$file")" -eq 1 ] && [ -e "$file" ] || { echo "::error::the artifact has to hold one packed file, and has: $file"; exit 1; }
-            given=("--$PACKAGE" "$file")
+            given+=("--$PACKAGE" "$file")
           fi
-          (cd places/tools && npm ci --ignore-scripts --no-audit --no-fund)
           if [ "$NEWEST" = true ]; then node places/newest.mjs; fi
           node places/packages.mjs packages-everywhere "${given[@]}"
-      - run: node places/big-files.mjs packages-everywhere
+      - name: Big files
+        env:
+          PACKAGE: ${{ inputs.package }}
+        run: node places/big-files.mjs packages-everywhere ${PACKAGE:+--only "$PACKAGE"}
       - name: Every scenario in Bun and Deno, with a file of more than 4 GB
         if: always() && steps.packages.outcome == 'success' && (inputs.package == '' || inputs.package == 'node')
         run: node places/run.mjs packages-everywhere --all --only bun,deno ${{ env.NEWEST == 'true' && '--newest' || '' }}
