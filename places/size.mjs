@@ -4,9 +4,10 @@
 // Weighs what a customer downloads and what a visitor of a web page downloads, against the limits in places.json. Growing
 // past a limit takes somebody who raises the number there and says why. It also refuses files that nobody can use: a
 // source map whose source is not in the package leads nowhere.
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import { fail, flags, HERE, isGreen, isKnown, places } from "./lib.mjs";
 
@@ -25,22 +26,34 @@ const filesOf = (folder) =>
     .filter((one) => !one.slice(folder.length).includes("node_modules"));
 const weigh = (folder) => filesOf(folder).reduce((sum, one) => sum + statSync(one).size, 0);
 
+/** What a page that uses the client loads at once. A part that the library fetches only when it is needed is not in it. */
+const weighPage = async (folder) => {
+  const { rolldown } = await import(pathToFileURL(createRequire(join(HERE, "tools/package.json")).resolve("rolldown")));
+  const page = join(folder, "page-to-weigh.mjs");
+  writeFileSync(
+    page,
+    'import { Novitora } from "@novitora/sdk"; globalThis.novitora = new Novitora({ apiKey: "x" });\n',
+  );
+  try {
+    const bundle = await rolldown({ input: page, platform: "browser", logLevel: "silent" });
+    const { output } = await bundle.generate({ format: "esm", minify: true });
+    await bundle.close();
+    const loaded = new Set([output.find((one) => one.isEntry)]);
+    for (const one of loaded)
+      for (const name of one.imports)
+        loaded.add(output.find((other) => other.fileName === name) ?? fail(`a page cannot load "${name}"`));
+    return [...loaded].reduce((sum, { code }) => sum + gzipSync(code, { level: 9 }).length, 0);
+  } catch (error) {
+    fail(`the part for web pages cannot be bundled: ${error.message}`);
+  } finally {
+    rmSync(page, { force: true });
+  }
+};
+
 const measured = {};
 if (want("node")) {
   if (!node?.file) fail("node is not installed");
-  const esbuild = createRequire(join(HERE, "tools/package.json"))("esbuild");
-  const page = await esbuild
-    .build({
-      stdin: { contents: 'export { Novitora } from "@novitora/sdk";', resolveDir: join(packages, "node") },
-      bundle: true,
-      minify: true,
-      write: false,
-      format: "esm",
-      platform: "browser",
-      logLevel: "silent",
-    })
-    .catch((error) => fail(`the part for web pages cannot be bundled: ${error.message}`));
-  measured["web page, zipped"] = gzipSync(page.outputFiles[0].contents, { level: 9 }).length;
+  measured["web page, zipped"] = await weighPage(join(packages, "node"));
   measured["@novitora/sdk, packed"] = statSync(node.file).size;
   measured["@novitora/sdk, installed"] = weigh(sdk);
 }
