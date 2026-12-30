@@ -790,7 +790,7 @@
   {
     "id": "a-time-limit-that-is-no-number",
     "title": "A time limit that is no number",
-    "why": "Such a value once became a limit of 1 ms. It is refused before anything is sent.",
+    "why": "Such a value is no time limit. It is refused before anything is sent.",
     "failed": {
       "client": "node",
       "version": "0.0.0-development"
@@ -814,7 +814,7 @@
   {
     "id": "a-time-limit-that-never-ends",
     "title": "A time limit without an end",
-    "why": "Such a value once became a limit of 1 ms. It is refused before anything is sent.",
+    "why": "Such a value is no time limit. It is refused before anything is sent.",
     "failed": {
       "client": "node",
       "version": "0.0.0-development"
@@ -838,7 +838,7 @@
   {
     "id": "a-time-limit-that-is-over-at-once",
     "title": "A time limit of 0",
-    "why": "Such a value once became a limit of 1 ms. It is refused before anything is sent.",
+    "why": "Such a value is no time limit. It is refused before anything is sent.",
     "failed": {
       "client": "node",
       "version": "0.0.0-development"
@@ -862,7 +862,7 @@
   {
     "id": "a-time-limit-that-is-over-before-it-begins",
     "title": "A time limit below 0",
-    "why": "Such a value once became a limit of 1 ms. It is refused before anything is sent.",
+    "why": "Such a value is no time limit. It is refused before anything is sent.",
     "failed": {
       "client": "node",
       "version": "0.0.0-development"

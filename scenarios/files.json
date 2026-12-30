@@ -854,7 +854,7 @@
   {
     "id": "more-than-4-gb",
     "title": "A file of more than 4 GB",
-    "why": "A file that a 32-bit number cannot count was once sent as its first ten bytes.",
+    "why": "A 32-bit number would count it as ten bytes. It counts as what it is, and is refused as too big.",
     "failed": {
       "client": "node",
       "version": "1.7.0",
