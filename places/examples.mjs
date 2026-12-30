@@ -135,14 +135,14 @@ const GRANTED = {
 };
 /** What the examples for a server take beside our library. */
 const SERVERS = ["express", "fastify"];
-/** The stand-ins of examples/stores.mjs, under the names of the real packages, and what a Worker has without an import. */
+/** The stand-ins of examples/stores.mjs, by the names of the real packages. All of them lie in the first, which has what a Worker has without an import. */
 const WORKER = "what-a-worker-has";
 const STORES = {
+  [WORKER]: ["env", "FixedLengthStream"],
   "@aws-sdk/client-s3": ["GetObjectCommand", "S3Client"],
   "@aws-sdk/lib-storage": ["Upload"],
   "@azure/storage-blob": ["BlobServiceClient"],
   "@google-cloud/storage": ["Storage"],
-  [WORKER]: ["env", "FixedLengthStream"],
 };
 /** What the strict compiler says only because plain JavaScript names no types. */
 const NO_TYPES = new Set([7005, 7006, 7016, 7031, 7034]);
@@ -159,10 +159,9 @@ const node = async (room, readme) => {
   for (const [one, names] of Object.entries(STORES)) {
     const at = join(folder, "node_modules", one);
     mkdirSync(at, { recursive: true });
-    for (const ending of ["mjs", "d.mts"]) {
-      cpSync(join(HERE, `examples/stores.${ending}`), join(at, `stores.${ending}`));
-      writeFileSync(join(at, `index.${ending}`), `export { ${names.join(", ")} } from "./stores.mjs";\n`);
-    }
+    for (const ending of ["mjs", "d.mts"])
+      if (one === WORKER) cpSync(join(HERE, `examples/stores.${ending}`), join(at, `index.${ending}`));
+      else writeFileSync(join(at, `index.${ending}`), `export { ${names.join(", ")} } from "${WORKER}";\n`);
     writeFileSync(join(at, "package.json"), '{ "type": "module", "exports": "./index.mjs" }\n');
   }
   writeFileSync(join(folder, "package.json"), '{ "private": true, "type": "module" }\n');
@@ -265,24 +264,28 @@ const node = async (room, readme) => {
     const own = newFolder(`node/run${i}`);
     const program = join(folder, `out/example${i}.js`);
     const path = /\.post\("(.*?)"/.exec(block.code)?.[1];
-    const isCalled = port || /export (async function|function|const) POST\b/.test(block.code);
+    const isPost = /export (async function|function|const) POST\b/.test(block.code);
+    const isCalled = port || isPost;
     if (!isCalled && (heads[i].has("redis") || SERVERS.some((one) => new RegExp(`["']${one}["']`).test(block.code))))
       return tell(
         what,
         false,
         `Nobody calls this server: it neither listens at a port nor exports POST.\n${block.code}`,
       );
-    const isUpload = isCalled && /\bfromStream\(request\.body\b/.test(block.code);
+    const isUpload = isPost && /\bfromStream\(/.test(block.code);
     const command = isUpload
       ? ["node", join(HERE, "examples/upload.mjs"), program]
       : isCalled
         ? ["node", join(HERE, "examples/webhook.mjs"), program, ...(port ? [`http://127.0.0.1:${port}${path}`] : [])]
         : ["node", program];
     const { code, out, err } = await room.run(newest, command, { cwd: own, env, write: [work], seconds: 50 });
-    const isStore = Object.keys(STORES).some((one) => block.code.includes(`"${one}"`)) || heads[i].has("env");
-    const saved = isStore ? globSync("stored/*", { cwd: own }).filter((one) => statSync(join(own, one)).size) : [];
-    if (code === 0 && isStore && !saved.length)
-      return tell(what, false, `It saved nothing in the store.\n${block.code}`);
+    const isStore =
+      Object.keys(STORES).some((one) => block.code.includes(`"${one}"`)) ||
+      [...heads[i]].some((one) => STORES[imported.get(one)]);
+    const hasSaved = globSync("stored/**", { cwd: own })
+      .map((one) => statSync(join(own, one)))
+      .some((one) => one.isFile() && one.size);
+    if (code === 0 && isStore && !hasSaved) return tell(what, false, `It saved nothing in the store.\n${block.code}`);
     tell(what, code === 0, `ended with ${code}\n${block.code}\n${out}${err}`);
   };
   await each(

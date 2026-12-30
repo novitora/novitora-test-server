@@ -7,9 +7,11 @@ export class GetObjectCommand {
   constructor(input: { Bucket: string | undefined; Key: string | undefined });
   readonly input: { Bucket: string | undefined; Key: string | undefined };
 }
+/** Which of the three it is depends on where the program runs. */
+type S3Body = (Readable | ReadableStream | Blob) & { transformToWebStream(): ReadableStream };
 export class S3Client {
   constructor(settings?: { region?: string; endpoint?: string });
-  send(command: GetObjectCommand): Promise<{ Body?: Readable; ContentLength?: number }>;
+  send(command: GetObjectCommand): Promise<{ Body?: S3Body; ContentLength?: number }>;
 }
 export class Upload {
   constructor(options: {

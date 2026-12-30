@@ -11,4 +11,3 @@ const call = { method: "POST", headers: { "content-length": String(file.length) 
 const answer = await POST(new Request("http://127.0.0.1/upload", call));
 const said = await answer.text();
 if (!answer.ok || !JSON.parse(said).id) throw new Error(`the example answers ${answer.status} ${said}`);
-process.exit(0);

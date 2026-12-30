@@ -5,7 +5,7 @@
 // reads from the folder the example runs in, and what is saved goes into `stored/` there.
 import { mkdirSync, readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { Readable, Writable } from "node:stream";
 
 /** In two pieces, as from a network. */
@@ -20,8 +20,9 @@ const save = async (key, stream) => {
     if (!(one instanceof Uint8Array)) throw new TypeError(`a store takes bytes, and got ${typeof one}`);
     got.push(one);
   }
-  mkdirSync("stored", { recursive: true });
-  await writeFile(join("stored", key), Buffer.concat(got));
+  const place = join("stored", key);
+  mkdirSync(dirname(place), { recursive: true });
+  await writeFile(place, Buffer.concat(got));
 };
 
 // Amazon S3: @aws-sdk/client-s3 and @aws-sdk/lib-storage
@@ -33,12 +34,13 @@ export class GetObjectCommand {
 export class S3Client {
   async send({ input }) {
     const { size, stream } = pieces(input.Key);
-    return { Body: stream(), ContentLength: size };
+    const Body = stream();
+    return { Body: Object.assign(Body, { transformToWebStream: () => Readable.toWeb(Body) }), ContentLength: size };
   }
 }
 export class Upload {
   constructor({ client, params }) {
-    if (!(client instanceof Object) || !params.Bucket) throw new TypeError("an upload needs a client and a bucket");
+    if (!(client instanceof S3Client) || !params.Bucket) throw new TypeError("an upload needs a client and a bucket");
     this.params = params;
   }
   done() {
@@ -85,13 +87,17 @@ export class BlobServiceClient {
 }
 
 // What a Cloudflare Worker has: a bucket of R2 under the name that its settings give, and streams of a known length.
+const fixed = new WeakSet();
 export const env = {
   FILMS: {
     get: async (key) => {
       const { size, stream } = pieces(key);
       return { size, body: Readable.toWeb(stream()) };
     },
-    put: (key, stream) => save(key, stream),
+    put: async (key, stream) => {
+      if (!fixed.has(stream)) throw new TypeError("R2 takes a stream only when it knows its length");
+      await save(key, stream);
+    },
   },
 };
 export class FixedLengthStream extends TransformStream {
@@ -106,5 +112,6 @@ export class FixedLengthStream extends TransformStream {
         if (left !== 0) throw new TypeError(`${Math.abs(left)} bytes too ${left > 0 ? "few" : "many"}`);
       },
     });
+    fixed.add(this.readable);
   }
 }
