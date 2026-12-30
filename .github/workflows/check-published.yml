@@ -1,0 +1,162 @@
+# Every hour: installs the newest published version of each package and uses it as a customer would.
+# Once a day: the same on Windows and macOS, and on the oldest and newest Node.js and Python, on Bun, on Deno and in a
+# Cloudflare Worker.
+# A timer of ours starts it, because GitHub starts its own schedules hours late. The results: branch `results`.
+name: Check the published packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      trial:
+        description: Give the Node.js library a broken build, to try the alarm. Nothing is published.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-published
+
+env:
+  TRIAL: ${{ inputs.trial && 'yes' || '' }}
+
+jobs:
+  plan:
+    # From another branch the others get no key, and would write that nothing could be tried.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      due: ${{ steps.plan.outputs.due }}
+      after_failure: ${{ steps.plan.outputs.after_failure }}
+      started: ${{ steps.plan.outputs.started }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - id: plan
+        run: |
+          echo "started=$(date -u +%FT%TZ)" >> "$GITHUB_OUTPUT"
+          published/read-results.sh results.json
+          node published/plan.mjs results.json
+
+  linux:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    environment: published-packages
+    outputs:
+      failed: ${{ steps.run.outputs.failed }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: "3.14"
+      - if: inputs.trial
+        run: node published/broken-build.mjs broken
+      - id: run
+        env:
+          NOVITORA_API_KEY: ${{ secrets.SDK_WATCH_API_KEY }}
+        run: |
+          code=0
+          node published/run.mjs linux tries.json ${TRIAL:+--broken=node=broken} || code=$?
+          [ "$code" -le 1 ] || exit "$code"
+          [ "$code" -eq 0 ] || echo "failed=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: linux
+          path: tries.json
+          retention-days: 7
+
+  results:
+    needs: [plan, linux]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      STARTED: ${{ needs.plan.outputs.started }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with: # everything there is; what is missing in the end got no machine
+          path: tries
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: published/write-results.sh tries linux
+
+  places:
+    needs: [plan, linux]
+    # The first failure on Linux starts Windows and macOS at once: the alarm says on which systems it fails.
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      (needs.linux.outputs.failed == 'true' && needs.plan.outputs.after_failure || needs.plan.outputs.due) != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 2 # the test keys of a team run two jobs at once
+      matrix:
+        include: ${{ fromJSON(needs.linux.outputs.failed == 'true' && needs.plan.outputs.after_failure || needs.plan.outputs.due) }}
+    name: ${{ matrix.place }}
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 60
+    environment: published-packages
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - uses: actions/setup-python@v7.1.0
+        if: matrix.python
+        with:
+          python-version: ${{ matrix.python }}
+          allow-prereleases: true
+      - if: matrix.runtime
+        env:
+          RUNTIME: ${{ matrix.runtime }}
+        run: npm install --global --no-audit --no-fund "$RUNTIME@latest"
+      - if: inputs.trial
+        run: node published/broken-build.mjs broken
+      - shell: bash
+        env:
+          NOVITORA_API_KEY: ${{ secrets.SDK_WATCH_API_KEY }}
+          PLACE: ${{ matrix.place }}
+        run: node published/run.mjs "$PLACE" tries.json --again-after 60 ${TRIAL:+--broken=node=broken} || [ $? -eq 1 ]
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ${{ matrix.place }}
+          path: tries.json
+          retention-days: 7
+
+  all-results:
+    needs: [plan, linux, results, places]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.places.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      STARTED: ${{ needs.plan.outputs.started }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          path: tries
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PLACES: ${{ needs.linux.outputs.failed == 'true' && needs.plan.outputs.after_failure || needs.plan.outputs.due }}
+        run: published/write-results.sh tries "linux,$(jq -r 'map(.place) | join(",")' <<< "$PLACES")"

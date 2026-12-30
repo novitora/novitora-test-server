@@ -1,0 +1,76 @@
+[
+  {
+    "place": "linux",
+    "when": "hour",
+    "system": "linux",
+    "machine": "ubuntu-latest",
+    "packages": ["node", "python", "cli", "action"],
+    "node": "24",
+    "python": "3.14"
+  },
+  {
+    "place": "windows",
+    "when": "day",
+    "after_failure": true,
+    "system": "windows",
+    "machine": "windows-latest",
+    "packages": ["node", "python", "cli", "action"],
+    "node": "24",
+    "python": "3.14"
+  },
+  {
+    "place": "macos",
+    "when": "day",
+    "after_failure": true,
+    "system": "macos",
+    "machine": "macos-15-intel",
+    "packages": ["node", "python", "cli", "action"],
+    "node": "24",
+    "python": "3.14"
+  },
+  {
+    "place": "oldest",
+    "when": "day",
+    "system": "linux",
+    "machine": "ubuntu-latest",
+    "packages": ["node", "python"],
+    "node": "oldest",
+    "python": "oldest"
+  },
+  {
+    "place": "newest",
+    "when": "day",
+    "system": "linux",
+    "machine": "ubuntu-latest",
+    "packages": ["node", "python"],
+    "node": "latest",
+    "python": "3.x"
+  },
+  {
+    "place": "bun",
+    "when": "day",
+    "system": "linux",
+    "machine": "ubuntu-latest",
+    "packages": ["node"],
+    "node": "24",
+    "runtime": "bun"
+  },
+  {
+    "place": "deno",
+    "when": "day",
+    "system": "linux",
+    "machine": "ubuntu-latest",
+    "packages": ["node"],
+    "node": "24",
+    "runtime": "deno"
+  },
+  {
+    "place": "workers",
+    "when": "day",
+    "system": "linux",
+    "machine": "ubuntu-latest",
+    "packages": ["node"],
+    "node": "24",
+    "runtime": "wrangler"
+  }
+]

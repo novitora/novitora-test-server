@@ -14,6 +14,8 @@ package has to survive (`scenarios/`, `drivers/`, `suite/`). Plain Node.js, no d
   - `node suite/start.mjs --script options.mjs` every option of the command line and input of the Action has a scenario
 - `node places/packages.mjs <empty folder>`, then `node places/run.mjs <folder>`: the packed packages in every place we name.
   `--only bun` is one of them. The README has the others: examples, types, sizes.
+- `node published/run.mjs linux tries.json` installs the newest published packages and uses them at the real API, as the
+  workflow `check-published.yml` does every hour. It needs `NOVITORA_API_KEY`, a free test key, and `stranger/`.
 - `node server/api/update.mjs` asks the live API, without a key, what it says about itself, and renews the copies in
   `server/api/`. Look at the difference before you commit it.
 - `npm run test:node` the package for Node.js · `examples/run.sh` every example of the READMEs with all three packages, without
@@ -25,9 +27,15 @@ package has to survive (`scenarios/`, `drivers/`, `suite/`). Plain Node.js, no d
 
 - **Never the real API.** A driver takes `http://127.0.0.1:<port>` and nothing else, before it loads a package, and the
   suite refuses to run where something else can be reached: anything on Linux, the real API on macOS and Windows. Never add a way around it, not for a debug run either.
-  The one exception is `stranger/`, a program of its own that tries a published version at the real API. It shares no code
-  with the rest and runs neither in `npm test` nor in the CI.
-- **No real key,** here or in a scenario; `stranger/` reads a free test key from its environment. The keys, secrets and signatures in this repository belong to nobody.
+  The one exception is `stranger/`, a program of its own that tries a published version at the real API, and `published/`,
+  which runs it every hour in the workflow `check-published.yml`. They share no code with the rest and run neither in
+  `npm test` nor in the CI.
+- **What a job with packages of others wrote is never believed:** `published/results.mjs` takes known words and numbers
+  out of it and drops the rest. Only this job may write to the repository, and it installs nothing.
+- **A check that cannot tell says `no_fault`.** The API was down, no machine was free, the day's test jobs were used up:
+  that is no fault of a package. When you are not sure, choose this one.
+- **No real key,** here or in a scenario; `stranger/` reads a free test key from its environment, and in the workflow it
+  comes from an environment that only `main` may use. The keys, secrets and signatures in this repository belong to nobody.
 - **The server is reached from this machine only,** and no web page of another machine gets an answer.
 - **Only what the API says:** the server knows the API from the answers in `server/api/`. What none of them says stands in
   `server/api/own.json`, written by hand. Never edit the copies.
@@ -63,10 +71,11 @@ goes out before the version was built once more outside GitHub, compared and sig
 `server/send.mjs` the mistakes · `server/api/` what the live API says · `drivers/` one for each client · `suite/one.mjs`
 one scenario with one client · `suite/judge.mjs` what `expect` understands · `suite/guard.mjs` what keeps it on this
 machine · `suite/prepare.mjs` the packages · `webhooks/` signed messages, made by `make.mjs` · `stranger/` a published
-version, installed and used from its README · `tests/` tests of all this · `docs/faults.md` the mistakes in words ·
-`for-node/`, `for-python/`, `for-docker/` what customers get · `examples/` tries their READMEs · `compare/` this server beside
-the real API · `scripts/` the release · `places/run.mjs` the short list everywhere · `places/web/` pages, Workers, Supabase,
-Jest · `places/forked/` servers that split · `places/tools/` what these need beside our packages.
+version, installed and used from its README · `published/` the same every hour, in many places · `tests/` tests of all this ·
+`docs/faults.md` the mistakes in words · `for-node/`, `for-python/`, `for-docker/` what customers get · `examples/` tries
+their READMEs · `compare/` this server beside the real API · `scripts/` the release · `places/run.mjs` the short list
+everywhere · `places/web/` pages, Workers, Supabase, Jest · `places/forked/` servers that split · `places/tools/` what these
+need beside our packages.
 
 ## Ownership, licence and attribution
 

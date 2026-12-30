@@ -25,7 +25,7 @@ const TRUSTED_ACTIONS = {
     "registry-url": /^(?:https:\/\/registry\.npmjs\.org)?$/,
     "package-manager-cache": /^false$/,
   },
-  "actions/download-artifact": { name: /^package$/, path: /^out$/ },
+  "actions/download-artifact": { name: /^(?:package)?$/, path: /^(?:out|tries)$/ },
   // The proof of origin of the container. It gets the digest and no file.
   "actions/attest": {
     "subject-name": /^ghcr\.io\/novitora\/novitora-test-server$/,
@@ -42,6 +42,8 @@ const TRUSTED_COMMANDS = [
   /^scripts\/release\/take-packages\.sh(?: \.[a-z.]+)+$/,
   /^python3 scripts\/verify_pypi\.py "\$VERSION"$/,
   /^echo "[\w $.]+"$/,
+  /^published\/write-results\.sh tries linux$/,
+  /^published\/write-results\.sh tries "linux,\$\(jq -r 'map\(\.place\) \| join\(","\)' <<< "\$PLACES"\)"$/,
 ];
 
 const WORKFLOW_KEYS = "name run-name on permissions concurrency env defaults jobs";
@@ -125,7 +127,7 @@ export function readYaml(text) {
   return result;
 }
 
-const SETTINGS = ["VERSION", "GITHUB_TOKEN", "GH_TOKEN"];
+const SETTINGS = ["VERSION", "GITHUB_TOKEN", "GH_TOKEN", "STARTED", "PLACES", "TRIAL"];
 const textsIn = (value) =>
   value !== null && typeof value === "object"
     ? Object.entries(value).flatMap(([key, one]) => [key, ...textsIn(one)])
@@ -183,7 +185,14 @@ export function checkWorkflow(name, text, lock) {
     const rights = rightsOf(job.permissions, failJob) ?? top ?? {};
     const actions = [job, ...steps].map((one) => one?.uses).filter(Boolean);
     usesActions ||= actions.some((one) => !/^[.$]\//.test(one));
-    if (!Object.values(rights).includes("write") && !Object.hasOwn(job, "environment")) continue;
+    const writes = Object.values(rights).includes("write");
+    if (name === "check-published.yml" && job.environment === "published-packages") {
+      if (writes) failJob("takes the test key environment, and may write");
+      if (!isMap(workflow.on) || Object.keys(workflow.on).some((one) => one !== "workflow_dispatch"))
+        fail("runs with the test key on more than workflow_dispatch");
+      continue;
+    }
+    if (!writes && !Object.hasOwn(job, "environment")) continue;
 
     if (takesSecret([job, workflow.env ?? null])) failJob("may write, and takes a stored secret");
     if (
@@ -241,6 +250,12 @@ export function check(root = ".", { except = [] } = {}) {
     .filter((one) => /\.(?:mjs|py|sh)$/.test(one) && !/check-workflows/.test(one));
   const handsOver = /(?:stage-npm|push-container|check-npm-version|check-signature|take-packages|verify_pypi)\.\w+$/;
   wrong.push(...scripts.flatMap((one) => checkScript(one, read(one), { handsOver: handsOver.test(one) })));
+  if (existsSync(join(root, "published"))) {
+    const published = readdirSync(join(root, "published"))
+      .filter((one) => one.endsWith(".sh"))
+      .map((one) => `published/${one}`);
+    wrong.push(...published.flatMap((one) => checkScript(one, read(one), { handsOver: true })));
+  }
   if (existsSync(join(root, "package.json"))) {
     for (const [name, command] of Object.entries(JSON.parse(read("package.json")).scripts ?? {})) {
       if (FETCHES_AND_RUNS.test(command)) wrong.push(`package.json, ${name}: can run a stranger's program`);
