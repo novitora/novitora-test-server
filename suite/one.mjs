@@ -36,9 +36,9 @@ export const CLIENTS = {
   action: { runtime: "node", args: ["drivers/action.mjs"] },
 };
 
-const startServer = (speed) =>
+const startServer = (speed, folder) =>
   new Promise((ready, fail) => {
-    const child = spawn(process.execPath, [join(ROOT, "server", "main.mjs"), "0", String(speed)], {
+    const child = spawn(process.execPath, [join(folder, "main.mjs"), "0", String(speed)], {
       stdio: ["ignore", "pipe", "pipe"],
     });
     let said = "";
@@ -181,8 +181,11 @@ const drive = (command, { line, cwd, env, stop, most }) =>
     });
   });
 
-/** `client` is a name in CLIENTS, `packages` the folder with what a customer gets, `runtime` the program that runs it. */
-export const runOne = async (scenario, { client, packages, runtime }) => {
+/** `client` is a name in CLIENTS, `packages` the folder with what a customer gets, `runtime` the program that runs it, `server` the folder of the test server. */
+export const runOne = async (
+  scenario,
+  { client, packages, runtime, server: folderOfServer = join(ROOT, "server") },
+) => {
   const place = await mkdtemp(join(tmpdir(), "scenario-"));
   const [work, home] = [join(place, "work"), join(place, "home")];
   await Promise.all([mkdir(work), mkdir(home)]);
@@ -193,7 +196,7 @@ export const runOne = async (scenario, { client, packages, runtime }) => {
     () => packages,
   );
   let small = null;
-  const server = await startServer(scenario.speed ?? 20);
+  const server = await startServer(scenario.speed ?? 20, folderOfServer);
   try {
     const given = await makeFiles(work, scenario);
     if (scenario.small_disk) {

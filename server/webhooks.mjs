@@ -9,6 +9,7 @@ import { tools } from "./catalogue.mjs";
 import { clean } from "./check-body.mjs";
 import { address, Fail, near } from "./errors.mjs";
 import { showJob } from "./jobs.mjs";
+import { planForEvent } from "./on-purpose.mjs";
 import { input, showBatch } from "./requests.mjs";
 
 export const onlyHttps = (v, p) => {
@@ -332,8 +333,34 @@ export const say = (a, j, event, hook, url) => {
     created: now(),
   };
   a.deliveries.unshift(d);
-  attempt(a, d);
+  const plan = planForEvent();
+  if (plan) goWrong(a, d, plan);
+  else attempt(a, d);
   return d;
+};
+/** The event that waits until the next one has gone out before it. */
+let held = null;
+const HELD_MS = 5000;
+const letGo = () => {
+  if (!held) return null;
+  const { a, d, timer } = held;
+  clearTimeout(timer);
+  held = null;
+  return attempt(a, d);
+};
+const goWrong = async (a, d, { word, ms, isFirst }) => {
+  if (word === "webhook_late") {
+    d.next = iso(Date.now() + ms);
+    d.timer = setTimeout(() => attempt(a, d), ms);
+  } else if (word === "webhook_twice") {
+    await attempt(a, d);
+    if (d.status === "delivered") d.attempts.unshift((await callOnce(d)).seen);
+  } else if (isFirst) {
+    held = { a, d, timer: setTimeout(letGo, HELD_MS) }; // no second one came
+  } else {
+    await attempt(a, d);
+    await letGo();
+  }
 };
 export function tellBatch(batch) {
   const a = batch.c.a;
@@ -354,6 +381,8 @@ export function tell(j) {
 export const fitting = (h, type, tool) => h.events.includes(type) && (!h.tools || h.tools.includes(tool));
 export const fails = new Map(); // a webhook, or for one team the whole host of a job's own webhook_url -> failures in a row, and until when it rests
 export const forget = () => {
+  clearTimeout(held?.timer);
+  held = null;
   fails.clear();
   nextAt.clear();
 };

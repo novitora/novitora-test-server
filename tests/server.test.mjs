@@ -51,7 +51,7 @@ test("a name that only points to this machine is refused, and so is a web page f
   assert.equal(await raw("/_journal", { headers: evil }), 403);
   assert.equal(await raw("/_faults", { method: "POST", headers: evil, body: "[]" }), 403);
   // A result can be sent on to an address, so not even a test key may start something from there.
-  const body = JSON.stringify({ file: "https://novitora.com/samples/sample.jpg", to: "png" });
+  const body = JSON.stringify({ file: "https://novitora.com/samples/photo.jpg", to: "png" });
   const start = { "content-type": "application/json", authorization: "Bearer nvt_test_eu_demo" };
   assert.equal(await raw("/v1/tools/convert", { method: "POST", headers: { ...start, ...evil }, body }), 403);
   assert.equal(await raw("/v1/tools/convert", { method: "POST", headers: start, body }), 201);
@@ -199,6 +199,13 @@ test("a key can be switched off, changed and ended, and a team stopped, and a re
   await post("/_reset");
   assert.equal(await look(changed), 401);
   assert.equal((await account()).status, 200);
+
+  await post("/_reset");
+  // What a test does here is no call of the program: no fault meets it, and nobody counts it.
+  await fault({ do: "status", status: 500 });
+  const own = JSON.parse(await post("/_website/make/two")).key;
+  assert.deepEqual(await (await fetch(`${address}/_calls`)).json(), []);
+  assert.equal(await look(own), 500);
 });
 
 test("subtitles can be a file that was there before, and only what the job works on has to be a film", async () => {
@@ -264,10 +271,44 @@ test("a batch sent again with its key is the same one, and a new address hears o
   }
 });
 
+test("files that are missing fail alone, and the rest of their batch goes on", async () => {
+  const response = await fetch(`${address}/v1/batches/convert?wait=20`, {
+    method: "POST",
+    headers: { ...KEY, "content-type": "application/json" },
+    body: JSON.stringify({ files: ["file_a", "file_b", "https://novitora.com/samples/a.pdf"], to: "jpg" }),
+  });
+  assert.equal(response.status, 201);
+  const { counts } = await response.json();
+  assert.deepEqual([counts.failed, counts.succeeded], [2, 1]);
+});
+
 test("when nothing in a batch succeeded, its key is free for another request", async () => {
   const broken = await batch("free", { files: ["https://novitora.com/samples/broken.pdf"] });
   const good = await batch("free");
   assert.match(good, /^batch_/);
   assert.notEqual(good, broken);
   assert.equal(await batch("free"), good);
+});
+
+test("a batch that is refused as a whole costs no unpaid minutes, whatever stood before the wrong file", async () => {
+  const headers = { authorization: "Bearer nvt_live_eu_new", "content-type": "application/json" };
+  const ask = async (path, body) =>
+    (
+      await fetch(`${address}/v1/${path}`, { method: body ? "POST" : "GET", headers, body: JSON.stringify(body) })
+    ).json();
+  const { id: ready } = await ask("files/import", { url: "https://novitora.com/samples/a.pdf" });
+  const { id: unsent } = await ask("files/start-upload", { name: "a.pdf", size: 100 });
+  assert.equal((await ask("jobs?limit=1")).data.length, 0);
+  for (const before of [ready, "file_missing"]) {
+    const { error } = await ask("batches/convert", { files: [...Array(13).fill(before), unsent], to: "jpg" });
+    assert.deepEqual([error.code, error.param], ["file_not_uploaded", "files[13]"]);
+    assert.equal((await ask("account")).caller.unpaid_minutes_left, 100);
+  }
+  assert.equal((await ask("jobs?limit=1")).data.length, 0);
+});
+
+test("a word behind the ? that is not there gets no made-up suggestion", async () => {
+  const message = async (path) => (await (await fetch(`${address}/v1/${path}`, { headers: KEY })).json()).error.message;
+  assert.equal(await message("account?wait=10"), 'There is no "wait" here.');
+  assert.match(await message("jobs?limt=10"), /Did you mean "limit"\?$/);
 });

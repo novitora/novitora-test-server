@@ -14,7 +14,7 @@ export const SETS = [
       q.has("signature") &&
       (q.has("expires") || q.has("policy")) &&
       ["awsaccesskeyid", "googleaccessid", "key-pair-id"].some((k) => q.has(k)),
-    /^(signature|expires|policy|awsaccesskeyid|googleaccessid|key-pair-id)$/,
+    /^(signature|expires|policy|awsaccesskeyid|googleaccessid|key-pair-id|x-amz-security-token)$/,
   ],
   [(q) => ["sig", "se", "sv"].every((k) => q.has(k)), /^(sig|se|st|ske|skt)$/],
   [(q) => ["ex", "is", "hm"].every((k) => q.has(k)), /^(ex|is|hm)$/],
@@ -34,9 +34,11 @@ export function plainLink(v) {
 export const same = (v) =>
   Buffer.isBuffer(v?.bytes)
     ? `bytes:${sha(v.bytes)}${v.name}`
-    : typeof v === "string" && /^https?:/.test(v)
-      ? plainLink(v)
-      : v;
+    : typeof v === "string" && /^data:/i.test(v)
+      ? `bytes:${sha(Buffer.from(v.slice(v.indexOf(",") + 1), "base64"))}` // the bytes count, not the type
+      : typeof v === "string" && /^https?:/.test(v)
+        ? plainLink(v)
+        : v;
 export function print(what, x, props, takes = new Set()) {
   const o = {};
   for (const k of Object.keys(x).sort())

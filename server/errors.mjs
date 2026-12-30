@@ -42,18 +42,41 @@ export class Fail extends Error {
         : headers;
   }
 }
-export function near(w, list) {
-  const far = (a, b) => {
-    let p = Array.from({ length: b.length + 1 }, (_, i) => i);
-    for (let i = 1; i <= a.length; i++) {
-      const q = [i];
-      for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1]));
-      p = q;
-    }
-    return p[b.length];
-  };
-  const best = list.map((x) => [far(w, x), x]).sort((a, b) => a[0] - b[0])[0];
-  return best && best[0] <= 3 ? ` Did you mean "${best[1]}"?` : "";
+/** What people call an option of ours who have not read about it. The nearest name would lead them astray. */
+const OUR_NAME_FOR = {
+  angle: "rotate",
+  channels: "audio_channels",
+  denoise: "remove_noise",
+  format: "to",
+  from: "from_format",
+  max_size: "max_bytes",
+  owner_password: "edit_password",
+  rotation: "rotate",
+  sizes: "icon_size",
+  target_size: "max_bytes",
+  url: "file",
+  user_password: "open_password",
+};
+const lettersApart = (a, b) => {
+  let above = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const line = [i];
+    for (let j = 1; j <= b.length; j++)
+      line[j] = Math.min(above[j] + 1, line[j - 1] + 1, above[j - 1] + (a[i - 1] !== b[j - 1]));
+    above = line;
+  }
+  return above[b.length];
+};
+/** One letter may differ in a short name, two from six letters on, three from nine. */
+const mayDiffer = ({ length }) => (length < 6 ? Math.min(1, length - 1) : Math.min(3, Math.floor(length / 3)));
+export function near(word, list) {
+  const ours = OUR_NAME_FOR[word.toLowerCase()];
+  const [apart, best] = list.includes(ours)
+    ? [0, ours]
+    : (list
+        .map((name) => [lettersApart(word.toLowerCase(), name.toLowerCase()), name])
+        .sort((a, b) => a[0] - b[0])[0] ?? [Infinity]);
+  return apart <= mayDiffer(word) ? ` Did you mean "${best}"?` : "";
 }
 
 export const address = (v) => {

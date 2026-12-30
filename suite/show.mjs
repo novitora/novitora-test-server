@@ -13,6 +13,7 @@ const { values: asked } = parseArgs({
     client: { type: "string" },
     only: { type: "string" },
     packages: { type: "string" },
+    server: { type: "string" },
     with: { type: "string" },
   },
 });
@@ -21,6 +22,7 @@ for (const scenario of scenarios().filter(({ id }) => id.includes(asked.only))) 
   const { runs, journal, wrong, files, ms } = await runOne(scenario, {
     client: asked.client,
     packages: asked.packages,
+    server: asked.server,
     runtime: asked.with,
   });
   console.log(`${scenario.id}: ${wrong.length ? "red" : "green"} in ${ms} ms`);

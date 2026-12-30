@@ -21,7 +21,9 @@
     "prepare-packages": "node suite/prepare.mjs",
     "suite": "node suite/start.mjs",
     "options": "node suite/start.mjs --script options.mjs",
-    "breaks": "node suite/start.mjs --script breaks.mjs"
+    "breaks": "node suite/start.mjs --script breaks.mjs",
+    "test:node": "node for-node/build.mjs && node --test for-node/test/*.test.mjs",
+    "release:check": "node --test \"scripts/release/*.test.mjs\" && node scripts/release/check-workflows.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10"

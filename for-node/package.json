@@ -1,0 +1,56 @@
+{
+  "name": "@novitora/test-server",
+  "version": "0.0.0-development",
+  "description": "The Novitora API on your own machine, for your tests: no key, no network, no cost, and mistakes on demand.",
+  "keywords": [
+    "novitora",
+    "test",
+    "mock",
+    "fake server",
+    "webhooks",
+    "file conversion"
+  ],
+  "homepage": "https://novitora.com/docs/api/test-server",
+  "bugs": "https://github.com/novitora/novitora-test-server/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/novitora/novitora-test-server.git",
+    "directory": "for-node"
+  },
+  "license": "MIT",
+  "author": "Uptraff Ltd <api@novitora.com>",
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./index.d.mts",
+        "default": "./index.mjs"
+      },
+      "require": {
+        "types": "./index.d.cts",
+        "default": "./index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./index.cjs",
+  "types": "./index.d.mts",
+  "bin": {
+    "novitora-test-server": "cli.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "index.cjs",
+    "index.d.mts",
+    "index.d.cts",
+    "worker.mjs",
+    "cli.mjs",
+    "server"
+  ],
+  "engines": {
+    "node": ">=22.21"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

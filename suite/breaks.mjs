@@ -30,6 +30,7 @@ const { values: asked } = parseArgs({
   options: {
     only: { type: "string" },
     packages: { type: "string", default: join(ROOT, "packages-for-breaks") },
+    server: { type: "string" },
     "at-once": { type: "string" },
   },
 });
@@ -88,7 +89,7 @@ await Promise.all(
       const { one, id, packages } = next;
       const scenario = byId.get(id);
       const result = scenario
-        ? await runOne(scenario, { client: one.client, packages })
+        ? await runOne(scenario, { client: one.client, packages, server: asked.server })
         : { green: true, wrong: ["there is no such scenario"] };
       if (result.green) {
         wrong++;

@@ -39,7 +39,17 @@ import {
   now,
   sha,
 } from "./basics.mjs";
-import { cancelBatch, findZip, pauseOf, readBatch, results, startBatch, waitForBatch, zipLink } from "./batches.mjs";
+import {
+  cancelBatch,
+  findZip,
+  pauseOf,
+  readBatch,
+  results,
+  startBatch,
+  waitForBatch,
+  zipLink,
+  zipName,
+} from "./batches.mjs";
 import { cat, spec, specText, tools } from "./catalogue.mjs";
 import { clean } from "./check-body.mjs";
 import { err, Fail, near } from "./errors.mjs";
@@ -63,8 +73,10 @@ import {
   takePart,
 } from "./files.mjs";
 import { addFont, showFont } from "./fonts.mjs";
-import { credits, end, main, midnight, officePdf, pump, runSeconds, showJob, start, waitFor } from "./jobs.mjs";
+import { credits, end, madeBy, main, midnight, pump, showError, showJob, start, waitFor } from "./jobs.mjs";
+import { about, convertFor } from "./narrowed.mjs";
 import { once, print } from "./repeat-keys.mjs";
+import { ways } from "./ways.mjs";
 import {
   apart,
   attempt,
@@ -217,15 +229,6 @@ export const short = (t) => ({
   docs_url: t.docs_url,
 });
 export const input = (n) => spec.components.schemas[n];
-export const PDFS = (f) => !f || f === "pdf";
-export const WHEN = {
-  password_required: PDFS,
-  password_wrong: PDFS,
-  too_many_pages: PDFS,
-  no_such_page: PDFS,
-  cannot_fit_size: (_f, p) => "max_bytes" in p,
-  outside_file: (_f, p) => "start_seconds" in p || "crop_x" in p,
-}; // which reasons of convert fit a pair of formats
 
 /** A batch as the API shows it: `failures` only when it is read alone. */
 export const showBatch = (batch, c = null, isInList = false) => {
@@ -250,7 +253,7 @@ export const showBatch = (batch, c = null, isInList = false) => {
           job_id: j.id,
           name: j.files[0]?.name ?? null,
           reference: j.reference,
-          error: j.error,
+          error: showError(j),
         })),
     download_url: zipLink(batch, () => base, c),
     credits: batch.jobs.reduce((sum, j) => sum + j.credits, 0),
@@ -264,6 +267,8 @@ export const showBatch = (batch, c = null, isInList = false) => {
   };
 };
 const isZipHere = (batch) => batch.expires && Date.parse(batch.expires) > Date.now() && results(batch);
+
+const fitsPath = (path, p) => new RegExp(`^${path.replace(/\{[^}]+\}/g, "[^/]+")}$`).test(`/${p.join("/")}`);
 
 export async function handle(req, res) {
   const u = new URL(req.url, base);
@@ -354,7 +359,7 @@ export async function handle(req, res) {
       if (same(batch)) return;
       const bytes = zip(files);
       give(batch.c.a, bytes.length, batch);
-      return sendBytes(req, res, bytes, `${batch.tool}.zip`, "application/zip");
+      return sendBytes(req, res, bytes, zipName(batch), "application/zip");
     }
     const j = worlds.flatMap((w) => [...w.jobs.values()]).find((j) => j.zip === p[1]);
     return j && main(j).length && main(j).every(alive) && !stopped(home(j), j)
@@ -410,13 +415,13 @@ export async function handle(req, res) {
       k.off = false;
       k.ends = k.day = null;
       if (g("scopes")) k.scopes = g("scopes").split(",");
-      return send(204, undefined);
+      return send(200, { key: null });
     }
     if (p[1] === "over" || p[1] === "ends") {
       /* at its end the key and its passes stop, what they started goes on */ k.ends =
         p[1] === "over" ? now() : g("at") || null;
       k.day = g("day") || null; /* the day the person picked: by our clock it can be the next one already */
-      return send(204, undefined);
+      return send(200, { key: null });
     }
     let text = null;
     if (p[1] === "off") k.off = true;
@@ -490,18 +495,37 @@ export async function handle(req, res) {
   if (what === "webhook-public-keys" && !id && m === "GET") return send(200, { public_keys: PUBLIC_KEYS }); // nothing secret, so no key
   const said =
     Object.entries(spec.paths)
-      .find(
-        ([t, o]) => o[m.toLowerCase()] && new RegExp(`^${t.replace(/\{[^}]+\}/g, "[^/]+")}$`).test(`/${p.join("/")}`),
-      )?.[1]
+      .find(([path, by]) => by[m.toLowerCase()] && fitsPath(path, p))?.[1]
       [m.toLowerCase()]?.parameters?.map((x) => (x.$ref ? spec.components.parameters[x.$ref.split("/").pop()] : x))
       .filter((x) => x.in === "query")
       .map((x) => x.name) || (what === "tools" && m === "POST" && has(tools, id) ? ["wait"] : []);
+  if (m === "GET" && !Object.entries(spec.paths).some(([path, by]) => by.get && fitsPath(path, p))) nothing();
+  const theTool = () => {
+    if (!has(tools, id))
+      throw new Fail(
+        "not_found",
+        `There is no tool "${id}".${near(id, Object.keys(tools))} GET /v1/tools lists them all.`,
+      );
+    return tools[id];
+  };
+  if (what === "tools" && id) theTool();
   const slip = (code) => (sub === "result" ? "invalid_request" : code); // the 422 of /result says that the job failed
+  const isCatalogue = m === "GET" && !sub && ["tools", "formats"].includes(what);
   for (const [n, v] of u.searchParams) {
-    if (!said.includes(n) && !(id === "convert" && ["from_format", "to"].includes(n)))
-      throw new Fail(slip("unknown_option"), `There is no "${n}" here.${near(n, said)}`, n);
+    if (!said.includes(n))
+      throw new Fail(
+        slip("unknown_option"),
+        isCatalogue
+          ? `This address has no option "${n}". It takes ${said.map((one) => `"${one}"`).join(" and ")}.`
+          : `There is no "${n}" here.${near(n, said)}`,
+        n,
+      );
     if (!v.trim())
-      throw new Fail(slip("invalid_option"), `"${n}" has no value. Leave it out, or say what you look for.`, n);
+      throw new Fail(
+        slip("invalid_option"),
+        `"${n}" has no value. ${isCatalogue ? "Name a format, or leave it out." : "Leave it out, or say what you look for."}`,
+        n,
+      );
   } // a filter with a typing mistake would give back everything
   if (what === "formats" && m === "GET" && !id)
     return send(200, {
@@ -515,12 +539,6 @@ export async function handle(req, res) {
         })),
       next_cursor: null,
     });
-  const theTool = () =>
-    has(tools, id)
-      ? tools[id]
-      : (() => {
-          throw new Fail("not_found", `There is no tool "${id}".${near(id, Object.keys(tools))}`);
-        })();
   if (what === "tools" && m === "GET" && !sub) {
     if (!id)
       return send(200, {
@@ -529,62 +547,9 @@ export async function handle(req, res) {
           .map(short),
         next_cursor: null,
       });
-    const t = theTool();
     const from = g("from_format") && fmt(g("from_format"));
     const to = g("to") && fmt(g("to"));
-    let s = t.input_schema;
-    let accepts = t.accepts;
-    if (id === "convert" && (from || to)) {
-      if (from && !has(cat.pairs, from))
-        throw new Fail("unsupported_conversion", `We do not read "${from}" files.`, "from_format");
-      if (from && to && !cat.pairs[from][to] && (from !== to || cat.pairs[from].zip || cat.pairs[from]["7z"]))
-        throw new Fail("unsupported_conversion", `We cannot turn ${from} into ${to}.`, "to");
-      const ways = Object.values(from ? { x: cat.pairs[from] } : cat.pairs)
-        .flatMap((x) => Object.entries(x))
-        .filter(([k]) => !to || k === to);
-      accepts = from ? [from] : t.accepts.filter((one) => Object.hasOwn(cat.pairs[one] ?? {}, to));
-      const keep = new Set(ways.flatMap(([, o]) => o));
-      if (!ways.length && from !== to) throw new Fail("unsupported_conversion", `We cannot make "${to}" files.`, "to");
-      s = {
-        ...s,
-        properties: Object.fromEntries(
-          Object.entries(s.properties)
-            .filter(
-              ([k]) =>
-                ["file", "to", "from_format", "file_name"].includes(k) ||
-                (k === "password" && (!from || from === "pdf")) ||
-                (k === "files" &&
-                  accepts.some((f) => cat.join.from.includes(f)) &&
-                  (!to || cat.join.to.includes(to))) ||
-                keep.has(k),
-            )
-            .map(([k, v]) =>
-              k === "to" ? [k, { ...v, enum: to ? [to] : [...new Set(ways.map((x) => x[0]))] }] : [k, v],
-            ),
-        ),
-      };
-    }
-    const convert = id === "convert";
-    return send(200, {
-      ...short({ ...t, accepts }),
-      price: convert && from && to && officePdf(from, to) ? { ...t.price, credits: 2 } : t.price,
-      max_run_seconds: convert && from && to ? runSeconds(t, from, to) : t.max_run_seconds,
-      max_file_size: convert && from ? cat.sizes[from] : t.max_file_size,
-      notes: [...t.notes],
-      file_fields: t.file_fields
-        .filter((field) => field.name in s.properties)
-        .map((field) => ({
-          ...field,
-          accepts: field.accepts.filter((f) => accepts.includes(f)),
-        })),
-      needs_one_of: t.needs_one_of.filter((name) => name in s.properties),
-      input_schema: s,
-      settings_schema: t.settings_schema,
-      data_schema: t.data_schema,
-      error_codes: t.error_codes.filter(
-        (e) => id !== "convert" || !(from || to) || !WHEN[e] || WHEN[e](from, s.properties),
-      ),
-    });
+    return send(200, about(id === "convert" && (from || to) ? convertFor(from, to) : theTool()));
   }
 
   // who is calling, may they, and not too often
@@ -625,6 +590,7 @@ export async function handle(req, res) {
   const st = (pass || (c.type === "app" ? c : a)).stamps;
   const tick = (kind) => {
     const t = Date.now();
+    if (!ways.countsCalls) return;
     const full = kind === "w" ? LIMITS.writes_per_minute : LIMITS.reads_per_minute;
     const all = pass
       ? [
@@ -765,7 +731,7 @@ export async function handle(req, res) {
     if (pass && !pass.tools.includes(id))
       throw new Fail("missing_scope", `This pass may only use: ${pass.tools.join(", ")}.`);
     const P = t.body.properties;
-    const b = clean(t.body, await parse(req, "too"), id, { takes: t.takes, some: t.needs_one_of });
+    const b = clean(t.body, await parse(req, "too"), id, { takes: t.takes });
     if (pass)
       for (const k of ["webhook_url", "reference", "flow"])
         if (k in b)
@@ -795,6 +761,8 @@ export async function handle(req, res) {
       }
       res.setHeader("idempotent-replayed", "true");
     }
+    j.repeatKey ??= ik ?? null;
+    j.requestId ??= res.headers["request-id"];
     if (later202) return poll(j);
     await waitFor(j, waitS);
     return send(201, showJob(j, c), { location: `${base}/v1/jobs/${j.id}`, ...soon(j) });
@@ -841,8 +809,16 @@ export async function handle(req, res) {
           "limit_reached",
           `We already keep ${most} files that you sent. Delete some, or wait: each goes after 24 hours.`,
         );
+      if (pass && pass.sent >= pass.max_jobs * pass.send)
+        throw new Fail(
+          "limit_reached",
+          `This pass has sent ${pass.sent} files, and that is all it may. Ask your server for a new one.`,
+        );
       if (pass && mine.length >= pass.max_jobs * pass.hold)
-        throw new Fail("limit_reached", `This pass may hold ${pass.max_jobs * pass.hold} files at one time.`);
+        throw new Fail(
+          "limit_reached",
+          "This pass holds as many files as one visitor may. Delete a file, or ask your server for a new one.",
+        );
       if (pass && sum(mine) + n > limitsOf(a).stored_bytes / 25)
         throw new Fail(
           "limit_reached",
@@ -863,6 +839,8 @@ export async function handle(req, res) {
       const x = clean({ properties: { name: { type: "string", maxLength: 255 } } }, rest, "POST /v1/files");
       if (!Buffer.isBuffer(file?.bytes))
         throw new Fail("missing_option", 'The form needs the file itself as "file".', "file");
+      if (!file.bytes.length)
+        throw new Fail("invalid_option", "The file has no content. Check it, and send it again.", "file");
       onlySamples(c, file.bytes, "file");
       return fileOnce({ ...x, file: `bytes:${sha(file.bytes)}${file.name}` }, () => {
         room(file.bytes.length);
@@ -878,9 +856,9 @@ export async function handle(req, res) {
           "A web page's pass cannot fetch links. Send the file itself, or let your server fetch it and start the job.",
         );
       const x = clean(input("ImportFileInput"), await parse(req), "POST /v1/files/import");
-      onlySamples(c, x.url, "url");
       goodHeaders(x.headers, 8192);
       onlyHttps(x.url, "url");
+      onlySamples(c, x.url, "url");
       {
         const { headers: _, ...y } = x;
         return fileOnce({ ...y, how: "import" }, () => {
@@ -1002,6 +980,11 @@ export async function handle(req, res) {
           after("finished_before", j.finished),
       );
       if (g("finished_after") || g("finished_before")) {
+        if (g("batch_id"))
+          return send(
+            200,
+            page(l, u, bareJob, (j) => 1e12 - j.n),
+          );
         l.sort((x, y) => y.doneAt - x.doneAt || y.n - x.n);
         return send(
           200,
@@ -1021,7 +1004,7 @@ export async function handle(req, res) {
       return send(
         200,
         page(
-          one("jobs", "job").outputs,
+          madeBy(one("jobs", "job")),
           u,
           (f) => showFile(f, c),
           (f) => 1e12 - f.n,
@@ -1091,7 +1074,7 @@ export async function handle(req, res) {
       need("run");
       theTool();
       const given = await parse(req);
-      const x = readBatch(id, given);
+      const x = readBatch(id, given, c.a.test);
       const [batch, again] = once(
         c,
         ik,
@@ -1107,9 +1090,13 @@ export async function handle(req, res) {
           (Date.now() - at < lasting(DAY) || !(b.expires && Date.parse(b.expires) < Date.now())),
         () => startBatch(c, id, x),
       );
+      batch.requestId ??= res.headers["request-id"];
       if (again) {
         wasRepeat();
         res.setHeader("idempotent-replayed", "true");
+        // The same places, signed anew: whoever is still on the way goes by the newer link.
+        for (const [at, { deliver_to: link }] of x.entries.entries())
+          if (link && !FINAL.has(batch.jobs[at].status)) batch.jobs[at].body.deliver_to = link;
         const address = x.about.webhook_url;
         if (batch.hooks.length < 10 && address && !batch.hooks.includes(address)) {
           onlyHttps(address, "webhook_url");
@@ -1179,7 +1166,7 @@ export async function handle(req, res) {
       if (same(batch)) return;
       const bytes = zip(files);
       give(a, bytes.length, batch, "key");
-      return sendBytes(req, res, bytes, `${batch.tool}.zip`, "application/zip");
+      return sendBytes(req, res, bytes, zipName(batch), "application/zip");
     }
     if (sub === "cancel" && m === "POST") {
       need("run");
@@ -1223,9 +1210,10 @@ export async function handle(req, res) {
       return send(201, showFont(font), { location: `${base}/v1/fonts/${font.id}` });
     }
     needRead();
-    if (!id && m === "GET") return send(200, page([...a.fonts.values()].reverse(), u, showFont));
+    if (!id && m === "GET")
+      return send(200, page([...a.fonts.values()].filter((one) => may(c, one)).reverse(), u, showFont));
     const font = a.fonts.get(id);
-    if (id && !font) throw new Fail("not_found", `There is no font "${id}".`);
+    if (id && !may(c, font)) throw new Fail("not_found", `There is no font "${id}".`);
     if (id && !sub && m === "GET") return send(200, showFont(font));
     if (id && !sub && m === "DELETE") {
       need("run");

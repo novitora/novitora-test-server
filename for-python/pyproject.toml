@@ -1,0 +1,59 @@
+[project]
+name = "novitora-test-server"
+dynamic = ["version"]
+description = "The Novitora API on your own machine, for your tests: no key, no network, no cost, and mistakes on demand."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Uptraff Ltd", email = "api@novitora.com" }]
+requires-python = ">=3.11"
+dependencies = []
+keywords = ["novitora", "pytest", "test", "mock", "webhooks", "file conversion"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Framework :: Pytest",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Software Development :: Testing :: Mocking",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Documentation = "https://novitora.com/docs/api/test-server"
+Source = "https://github.com/novitora/novitora-test-server"
+Issues = "https://github.com/novitora/novitora-test-server/issues"
+
+[project.entry-points.pytest11]
+novitora_test_server = "novitora_test_server._pytest"
+
+[dependency-groups]
+dev = ["novitora>=1.7", "pyright>=1.1.400", "pytest>=8.3", "ruff>=0.14"]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/novitora_test_server/_version.py"
+
+# The server is the one of this repository, taken in when the wheel is built: for-node/build.mjs has to run first.
+[tool.hatch.build.targets.wheel]
+packages = ["src/novitora_test_server"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"../for-node/cli.mjs" = "novitora_test_server/node/cli.mjs"
+"../for-node/server" = "novitora_test_server/node/server"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
+
+[tool.pyright]
+include = ["src"]
+pythonVersion = "3.11"
+typeCheckingMode = "strict"

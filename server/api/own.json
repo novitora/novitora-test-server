@@ -5,8 +5,8 @@
     "ai": ["colorize-image", "remove-background", "remove-image-watermark", "upscale-image"]
   },
   "results": {
-    "same as the file": ["add-watermark", "compress-image", "crop-image", "edit-metadata", "remove-image-watermark", "remove-metadata"],
-    "png": ["extract-pdf-images", "make-thumbnail", "remove-background"],
+    "same as the file": ["add-watermark", "compress-image", "crop-image", "edit-metadata", "remove-metadata"],
+    "png": ["extract-pdf-images", "make-thumbnail", "remove-background", "remove-image-watermark"],
     "jpg for a jpg, otherwise png": ["colorize-image", "upscale-image"],
     "mp4": ["add-subtitles", "compress-video", "edit-video"],
     "txt": ["transcribe"]
@@ -18,13 +18,166 @@
     "pdfa": "application/pdf",
     "srt": "application/x-subrip"
   },
-  "office": [
-    "doc", "docm", "docx", "dot", "dotm", "dotx", "pot", "potm", "potx", "pps", "ppsx", "ppt", "pptm", "pptx",
-    "xls", "xlsb", "xlsm", "xlsx", "xlt", "xltm", "xltx"
-  ],
   "several_pictures_become": ["pdf", "gif"],
   "lists_as_text": ["allow", "clear", "language", "order", "pages", "ranges"],
   "languages": ["de", "en", "es", "fr", "id", "it", "ja", "pt", "zh"],
-  "most_seconds": { "usual": 900, "sound_and_video": 2700 },
-  "samples": ["invoice.docx", "offer.pdf", "photo.jpg"]
+  "codecs": {
+    "mp4": {"video_codec": ["h264", "hevc", "av1", "copy"], "audio_codec": ["aac", "mp3", "opus"]},
+    "webm": {"video_codec": ["vp9", "av1", "copy"], "audio_codec": ["opus"]},
+    "mkv": {"video_codec": ["h264"], "audio_codec": ["aac"]},
+    "mov": {"video_codec": ["h264"], "audio_codec": ["aac"]},
+    "flv": {"video_codec": ["h264"], "audio_codec": ["aac"]},
+    "avi": {"video_codec": ["mpeg4"], "audio_codec": ["mp3"]},
+    "wmv": {"video_codec": ["wmv2"], "audio_codec": ["wmav2"]},
+    "mpg": {"video_codec": ["mpeg2video"], "audio_codec": ["mp2"]},
+    "gif": {"video_codec": [], "audio_codec": []},
+    "webp": {"video_codec": [], "audio_codec": []},
+    "mp3": {"video_codec": [], "audio_codec": ["mp3"]},
+    "m4a": {"video_codec": [], "audio_codec": ["aac", "alac"]},
+    "aac": {"video_codec": [], "audio_codec": ["aac"]},
+    "m4r": {"video_codec": [], "audio_codec": ["aac"]},
+    "wma": {"video_codec": [], "audio_codec": ["wmav2"]},
+    "ogg": {"video_codec": [], "audio_codec": ["vorbis"]},
+    "wav": {"video_codec": [], "audio_codec": []},
+    "aiff": {"video_codec": [], "audio_codec": []},
+    "flac": {"video_codec": [], "audio_codec": []},
+    "aac to mp4": {"video_codec": ["h264"], "audio_codec": ["aac"]},
+    "m4a to mp4": {"video_codec": ["h264"], "audio_codec": ["aac"]}
+  },
+  "audio_bitrates_kbps": {"mp3": [32, 320], "aac": [32, 320], "opus": [32, 320], "wmav2": [32, 320], "vorbis": [48, 320]},
+  "samples": {
+    "invoice.docx": "ac0e1defff6a52512e4ccc012290993e91c75062400c56c23ceaf33a6ccef8bd",
+    "budget.xlsx": "262e1512028e400faa9be2406165df031e598c74233fde29f150b2c0fe2df7ba",
+    "slides.pptx": "8a0c59f3fbb6f7b222146db478a8906c688793b01f91c506c2285ca9635b5334",
+    "page.html": "2e980d470dccc91b3e264eafb906167af3f7c7be47223930ec2ffeb7fc86d531",
+    "12-pages.pdf": "57f92b2afd83b0c8b5bc052ea82e660a27f7e1e297df4a66fe5502fa33eab86d",
+    "offer.pdf": "171eae35e4284368ad3a581a604ece3e9624118e46e1ac0a408724610c3391ad",
+    "terms.pdf": "62126a763194dd24132c21a58eaad9a85eaf9ad4945a58e46db6be001605d7e4",
+    "scan.pdf": "43272b584d90a00a8f5cc9296ba4dd70bbab9c27cb282b4ba9c44e2e24ca0abb",
+    "watermarked.pdf": "6ff073d29b8c60fb22b5efcfba4753d078c6f64d99653d7887d055ae86b14f0b",
+    "bank-statement.pdf": "dbe650f2315aaefb13f19ca816884a7c45e8c3f71d07c18badd5938d4c455d5e",
+    "photo.jpg": "f51de4a45e25b0f264175def4c895c0e2981e73723715f74cdfcb4d1cdc96032",
+    "photo-2.jpg": "c2c4bf78881f37caf4ab006f23700a5939c2bd5387f328884ffb6e3f5e882088",
+    "photo.heic": "5cc28d38d2b235423a86b1dd3c02e7dd383538fd81b7f4cdb2cedc11459f230f",
+    "black-and-white.jpg": "2c7a2a940160fb2044c7a31087934601da92fc33ecc90a4836020609aeacdfec",
+    "watermarked.jpg": "f356c559ce488122cd9fbdc31aaf4f57ed5c285cc523225c7dabe207ddf7b004",
+    "logo.svg": "968af362dfce78c28e1cf9d45cdb4c3f373d311ccb84516f16a5c57cc1789c2c",
+    "speech.mp3": "b806a3c24eaddf445e9326ad6ac2b0d9339a746176af111bcbc0abda970faaee",
+    "film.mp4": "6fd36886dff35a453f723efeebe34a35725fe5c258a772cf477f7bc3596e768a",
+    "film.srt": "d42dfe486376907713524549ec591f5ae54da56a801ee2d4c181dfa3dfff978c",
+    "bracket.stl": "6c3230fc6114f3c1a7e1a5d20f25f48db94902e8fda92c20a39f298830ba3aa9",
+    "locked.pdf": "a4c29919d741b087c7588169d2fece85b69344fc100a3f43c5018dc3557279a9",
+    "broken.pdf": "1e723d0aeaa09208d22f6d56be3d76b5258ebfd7f058036696b5b9bb0b42ec96",
+    "empty.pdf": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "missing.pdf": null,
+    "slow.pdf": "62b36264e33daa7dd9afcebbec5c25ea1af843e00d2719073d05949e2573bddb"
+  },
+  "sample_pages": {"terms.pdf": " 2-pages", "watermarked.pdf": " 3-pages", "slides.pptx": " 5-pages"},
+  "sample_texts": ["Your parcel arrives on Friday between 9 and 11."],
+  "ways_on": {
+    "compress-pdf": {
+      "For {format} files use compress-video.": "mp4 mov webm mkv avi m4v",
+      "For {format} files use compress-image.": "gif webp png jpg avif heic",
+      "With convert you can turn it into one of these first.": "svg eps docx doc xlsx xls pptx ppt odp ods csv ppsx dwg ai svgz dxf plt cdr vsd vsdx emf wmf azw3 epub fb2 mobi htmlz lit lrf pdb txt azw azw4 chm prc pml rb snb tcr txtz cbr cbz cbc html odt rtf pages docm md tex xml numbers pps wpd lwp abw zabw wps et pub rst dot dotx key pot potx pptm xlsm odg dotm xlsb xlt xltm xltx potm fodg fodp fods fodt otg ots ott sdc sdw stc std stw svm sxc sxd sxi sxw uos uot vor ps djvu xps oxps hwp hwpx eml msg"
+    },
+    "compress-image": {
+      "For {format} files use compress-video.": "mp4 mov webm mkv avi m4v",
+      "With convert you can turn it into one of these first.": "jxl heif jfif jif cr2 cr3 nef dng arw raw orf raf rw2 pef crw tga ppm xcf icns tiff psd bmp ico jp2 j2k jpf psb pcx dds pcd 3fr dcr erf iiq kdc mos mrw",
+      "For {format} files use compress-pdf.": "pdf"
+    },
+    "merge-pdf": {
+      "With convert you can turn it into one of these first.": "gif webp png jpg jxl avif heic heif svg jfif jif cr2 cr3 nef dng arw raw orf raf rw2 pef crw tga ppm xcf tiff psd bmp eps ico docx doc xlsx xls pptx ppt odp ods csv ppsx dwg ai svgz dxf plt cdr vsd vsdx emf wmf azw3 epub fb2 mobi htmlz lit lrf pdb txt azw azw4 chm prc pml rb snb tcr txtz cbr cbz cbc html odt rtf pages docm md tex xml numbers pps wpd lwp abw zabw wps et pub rst dot dotx key pot potx pptm xlsm odg dotm xlsb xlt xltm xltx potm fodg fodp fods fodt otg ots ott sdc sdw stc std stw svm sxc sxd sxi sxw uos uot vor ps djvu xps oxps hwp hwpx eml msg"
+    },
+    "split-pdf": {
+      "With convert you can turn it into one of these first.": "svg eps docx doc xlsx xls pptx ppt odp ods csv ppsx dwg ai svgz dxf plt cdr vsd vsdx emf wmf azw3 epub fb2 mobi htmlz lit lrf pdb txt azw azw4 chm prc pml rb snb tcr txtz cbr cbz cbc html odt rtf pages docm md tex xml numbers pps wpd lwp abw zabw wps et pub rst dot dotx key pot potx pptm xlsm odg dotm xlsb xlt xltm xltx potm fodg fodp fods fodt otg ots ott sdc sdw stc std stw svm sxc sxd sxi sxw uos uot vor ps djvu xps oxps hwp hwpx eml msg"
+    },
+    "ocr-pdf": {
+      "With convert you can turn it into one of these first.": "gif webp jxl avif heic heif jfif jif cr2 cr3 nef dng arw raw orf raf rw2 pef crw tga ppm xcf icns tiff psd bmp ico jp2 j2k jpf psb pcx dds pcd 3fr dcr erf iiq kdc mos mrw"
+    },
+    "remove-background": {
+      "With convert you can turn it into one of these first.": "gif jxl avif heic heif svg jfif jif cr2 cr3 nef dng arw raw orf raf rw2 pef crw tga ppm xcf icns psd eps ico jp2 j2k jpf psb pcx dds pcd 3fr dcr erf iiq kdc mos mrw dwg ai dxf cdr emf wmf"
+    },
+    "upscale-image": {
+      "With convert you can turn it into one of these first.": "gif jxl avif heic heif jfif jif cr2 cr3 nef dng arw raw orf raf rw2 pef crw tga ppm xcf icns psd ico jp2 j2k jpf psb pcx dds pcd 3fr dcr erf iiq kdc mos mrw",
+      "For {format} files use convert with \"to\": \"png\" and a \"width\" you choose.": "svg eps"
+    },
+    "remove-metadata": {
+      "For {format} files use convert with \"to\": \"png\" and \"strip_metadata\": true.": "jxl cr2 cr3 nef dng arw raw orf raf rw2 pef crw tga ppm xcf icns psd ico jp2 j2k jpf psb pcx dds pcd 3fr dcr erf iiq kdc mos mrw",
+      "For {format} files use convert with \"to\": \"avif\" and \"strip_metadata\": true.": "avif",
+      "For {format} files use convert with \"to\": \"heic\" and \"strip_metadata\": true.": "heic",
+      "For {format} files use convert with \"to\": \"jpg\" and \"strip_metadata\": true.": "heif jfif jif",
+      "For {format} files use convert with \"to\": \"bmp\" and \"strip_metadata\": true.": "bmp",
+      "For {format} files use clean-pdf.": "pdf"
+    },
+    "delete-pdf-pages": {
+      "With convert you can turn it into one of these first.": "svg eps docx doc xlsx xls pptx ppt odp ods csv ppsx dwg ai svgz dxf plt cdr vsd vsdx emf wmf azw3 epub fb2 mobi htmlz lit lrf pdb txt azw azw4 chm prc pml rb snb tcr txtz cbr cbz cbc html odt rtf pages docm md tex xml numbers pps wpd lwp abw zabw wps et pub rst dot dotx key pot potx pptm xlsm odg dotm xlsb xlt xltm xltx potm fodg fodp fods fodt otg ots ott sdc sdw stc std stw svm sxc sxd sxi sxw uos uot vor ps djvu xps oxps hwp hwpx eml msg"
+    },
+    "reorder-pdf-pages": {
+      "With convert you can turn it into one of these first.": "svg eps docx doc xlsx xls pptx ppt odp ods csv ppsx dwg ai svgz dxf plt cdr vsd vsdx emf wmf azw3 epub fb2 mobi htmlz lit lrf pdb txt azw azw4 chm prc pml rb snb tcr txtz cbr cbz cbc html odt rtf pages docm md tex xml numbers pps wpd lwp abw zabw wps et pub rst dot dotx key pot potx pptm xlsm odg dotm xlsb xlt xltm xltx potm fodg fodp fods fodt otg ots ott sdc sdw stc std stw svm sxc sxd sxi sxw uos uot vor ps djvu xps oxps hwp hwpx eml msg"
+    },
+    "rotate-pdf": {
+      "With convert you can turn it into one of these first.": "svg eps docx doc xlsx xls pptx ppt odp ods csv ppsx dwg ai svgz dxf plt cdr vsd vsdx emf wmf azw3 epub fb2 mobi htmlz lit lrf pdb txt azw azw4 chm prc pml rb snb tcr txtz cbr cbz cbc html odt rtf pages docm md tex xml numbers pps wpd lwp abw zabw wps et pub rst dot dotx key pot potx pptm xlsm odg dotm xlsb xlt xltm xltx potm fodg fodp fods fodt otg ots ott sdc sdw stc std stw svm sxc sxd sxi sxw uos uot vor ps djvu xps oxps hwp hwpx eml msg"
+    },
+    "crop-pdf": {
+      "For {format} files use crop-image.": "gif webp png jpg avif heic tiff bmp",
+      "With convert you can turn it into one of these first.": "svg eps docx doc xlsx xls pptx ppt odp ods csv ppsx dwg ai svgz dxf plt cdr vsd vsdx emf wmf azw3 epub fb2 mobi htmlz lit lrf pdb txt azw azw4 chm prc pml rb snb tcr txtz cbr cbz cbc html odt rtf pages docm md tex xml numbers pps wpd lwp abw zabw wps et pub rst dot dotx key pot potx pptm xlsm odg dotm xlsb xlt xltm xltx potm fodg fodp fods fodt otg ots ott sdc sdw stc std stw svm sxc sxd sxi sxw uos uot vor ps djvu xps oxps hwp hwpx eml msg"
+    },
+    "protect-pdf": {
+      "With convert you can turn it into one of these first.": "gif webp png jpg jxl avif heic heif svg jfif jif cr2 cr3 nef dng arw raw orf raf rw2 pef crw tga ppm xcf tiff psd bmp eps ico docx doc xlsx xls pptx ppt odp ods csv ppsx dwg ai svgz dxf plt cdr vsd vsdx emf wmf azw3 epub fb2 mobi htmlz lit lrf pdb txt azw azw4 chm prc pml rb snb tcr txtz cbr cbz cbc html odt rtf pages docm md tex xml numbers pps wpd lwp abw zabw wps et pub rst dot dotx key pot potx pptm xlsm odg dotm xlsb xlt xltm xltx potm fodg fodp fods fodt otg ots ott sdc sdw stc std stw svm sxc sxd sxi sxw uos uot vor ps djvu xps oxps hwp hwpx eml msg"
+    },
+    "clean-pdf": {"For {format} files use remove-metadata.": "webp png jpg tiff"},
+    "grayscale-pdf": {
+      "With convert you can turn it into one of these first.": "svg eps docx doc xlsx xls pptx ppt odp ods csv ppsx dwg ai svgz dxf plt cdr vsd vsdx emf wmf azw3 epub fb2 mobi htmlz lit lrf pdb txt azw azw4 chm prc pml rb snb tcr txtz cbr cbz cbc html odt rtf pages docm md tex xml numbers pps wpd lwp abw zabw wps et pub rst dot dotx key pot potx pptm xlsm odg dotm xlsb xlt xltm xltx potm fodg fodp fods fodt otg ots ott sdc sdw stc std stw svm sxc sxd sxi sxw uos uot vor ps djvu xps oxps hwp hwpx eml msg"
+    },
+    "pdf-to-one-page": {
+      "With convert you can turn it into one of these first.": "svg eps docx doc xlsx xls pptx ppt odp ods csv ppsx dwg ai svgz dxf plt cdr vsd vsdx emf wmf azw3 epub fb2 mobi htmlz lit lrf pdb txt azw azw4 chm prc pml rb snb tcr txtz cbr cbz cbc html odt rtf pages docm md tex xml numbers pps wpd lwp abw zabw wps et pub rst dot dotx key pot potx pptm xlsm odg dotm xlsb xlt xltm xltx potm fodg fodp fods fodt otg ots ott sdc sdw stc std stw svm sxc sxd sxi sxw uos uot vor ps djvu xps oxps hwp hwpx eml msg"
+    },
+    "remove-pdf-watermark": {"For {format} files use remove-image-watermark.": "webp png jpg tiff bmp"},
+    "extract-pdf-images": {
+      "With convert you can turn it into one of these first.": "docx doc xlsx xls pptx ppt odp ods csv ppsx svgz vsd vsdx azw3 epub fb2 mobi htmlz lit lrf pdb txt azw azw4 chm prc pml rb snb tcr txtz cbr cbz cbc html odt rtf pages docm md tex xml numbers pps wpd lwp abw zabw wps et pub rst dot dotx key pot potx pptm xlsm odg dotm xlsb xlt xltm xltx potm fodg fodp fods fodt otg ots ott sdc sdw stc std stw sxc sxd sxi sxw uos uot vor ps djvu xps oxps hwp hwpx eml msg"
+    },
+    "crop-image": {
+      "For {format} files use edit-video.": "mp4 mov webm mkv avi m4v",
+      "With convert you can turn it into one of these first.": "jxl heif svg jfif jif cr2 cr3 nef dng arw raw orf raf rw2 pef crw tga ppm xcf icns psd eps ico jp2 j2k jpf psb pcx dds pcd 3fr dcr erf iiq kdc mos mrw dwg ai dxf cdr emf wmf",
+      "For {format} files use crop-pdf.": "pdf"
+    },
+    "make-thumbnail": {
+      "With convert you can turn it into one of these first.": "ts mts m2ts vob 3g2 mod dv mxf rm rmvb wtv dvr cavs swf jxl svg jfif jif raw tga ppm xcf icns psd eps ico jp2 j2k jpf psb pcx dds pcd 3fr dcr erf iiq kdc mos mrw csv dwg ai svgz dxf plt cdr vsd vsdx emf wmf azw3 epub fb2 mobi htmlz lit lrf pdb txt azw azw4 chm prc pml rb snb tcr txtz cbr cbz cbc html pages md tex xml numbers wpd lwp abw zabw wps et pub rst key odg dotm xlsb xlt xltm xltx potm fodg fodp fods fodt otg ots ott sdc sdw stc std stw svm sxc sxd sxi sxw uos uot vor ps djvu xps oxps hwp hwpx eml msg"
+    },
+    "add-watermark": {
+      "With convert you can turn it into one of these first.": "ts mts m2ts vob 3g2 mod dv mxf rm rmvb wtv dvr cavs swf jxl heif svg jfif jif cr2 cr3 nef dng arw raw orf raf rw2 pef crw tga ppm xcf icns psd eps ico jp2 j2k jpf psb pcx dds pcd 3fr dcr erf iiq kdc mos mrw docx doc xlsx xls pptx ppt odp ods csv ppsx dwg ai svgz dxf plt cdr vsd vsdx emf wmf azw3 epub fb2 mobi htmlz lit lrf pdb txt azw azw4 chm prc pml rb snb tcr txtz cbr cbz cbc html odt rtf pages docm md tex xml numbers pps wpd lwp abw zabw wps et pub rst dot dotx key pot potx pptm xlsm odg dotm xlsb xlt xltm xltx potm fodg fodp fods fodt otg ots ott sdc sdw stc std stw svm sxc sxd sxi sxw uos uot vor ps djvu xps oxps hwp hwpx eml msg"
+    },
+    "compress-video": {
+      "For {format} files use convert with \"to\": \"mp4\" and a \"quality\" you choose.": "ts mts m2ts vob 3g2 mod dv mxf rm rmvb wtv dvr cavs swf flv wmv mpeg mpg 3gp ogv",
+      "For {format} files use compress-image.": "gif webp png jpg avif heic",
+      "For {format} files use compress-pdf.": "pdf"
+    },
+    "edit-video": {
+      "With convert you can turn it into one of these first.": "ts mts m2ts vob 3g2 mod dv mxf rm rmvb wtv dvr cavs swf flv wmv mpeg mpg 3gp ogv"
+    },
+    "add-subtitles": {
+      "With convert you can turn it into one of these first.": "ts mts m2ts vob 3g2 mod dv mxf rm rmvb wtv dvr cavs swf flv wmv mpeg mpg 3gp ogv"
+    },
+    "clean-audio": {
+      "With convert you can turn it into one of these first.": "ac3 m4b caf au aifc oga weba voc dss amr"
+    },
+    "transcribe": {
+      "With convert you can turn it into one of these first.": "ts mts m2ts vob 3g2 mod dv mxf rm rmvb wtv dvr cavs swf ac3 m4b caf au aifc oga weba voc dss amr flv wmv mpeg mpg 3gp ogv"
+    },
+    "make-speech": {
+      "With convert you can turn it into one of these first.": "gif webp png jpg jxl avif heic heif jfif jif cr2 cr3 nef dng arw raw orf raf rw2 pef crw tga ppm xcf tiff psd bmp ico doc xlsx xls pptx ppt odp ods csv ppsx svgz vsd vsdx azw3 fb2 mobi htmlz lit lrf pdb azw azw4 chm prc pml rb snb tcr txtz cbr cbz cbc html odt rtf pages docm tex xml numbers pps wpd lwp abw zabw wps et pub rst dot dotx key pot potx pptm xlsm odg dotm xlsb xlt xltm xltx potm fodg fodp fods fodt otg ots ott sdc sdw stc std stw sxc sxd sxi sxw uos uot vor ps djvu xps oxps hwp hwpx eml msg"
+    },
+    "colorize-image": {
+      "With convert you can turn it into one of these first.": "gif jxl avif heic heif jfif jif cr2 cr3 nef dng arw raw orf raf rw2 pef crw tga ppm xcf icns psd ico jp2 j2k jpf psb pcx dds pcd 3fr dcr erf iiq kdc mos mrw"
+    },
+    "remove-image-watermark": {
+      "With convert you can turn it into one of these first.": "gif jxl avif heic heif svg jfif jif cr2 cr3 nef dng arw raw orf raf rw2 pef crw tga ppm xcf icns psd eps ico jp2 j2k jpf psb pcx dds pcd 3fr dcr erf iiq kdc mos mrw dwg ai dxf cdr emf wmf",
+      "For {format} files use remove-pdf-watermark.": "pdf"
+    },
+    "read-bank-statement": {
+      "With convert you can turn it into one of these first.": "gif webp png jpg jxl avif heic heif jfif jif cr2 cr3 nef dng arw raw orf raf rw2 pef crw tga ppm xcf tiff psd bmp ico docx doc xlsx xls pptx ppt odp ods csv ppsx svgz vsd vsdx azw3 epub fb2 mobi htmlz lit lrf pdb txt azw azw4 chm prc pml rb snb tcr txtz cbr cbz cbc html odt rtf pages docm md tex xml numbers pps wpd lwp abw zabw wps et pub rst dot dotx key pot potx pptm xlsm odg dotm xlsb xlt xltm xltx potm fodg fodp fods fodt otg ots ott sdc sdw stc std stw sxc sxd sxi sxw uos uot vor ps djvu xps oxps hwp hwpx eml msg"
+    }
+  },
+  "spoken_languages": ["af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi", "fo", "fr", "gl", "gu", "ha", "haw", "he", "hi", "hr", "ht", "hu", "hy", "id", "is", "it", "ja", "jv", "ka", "kk", "km", "kn", "ko", "la", "lb", "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt", "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru", "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw", "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi", "yi", "yo", "yue", "zh"],
+  "spoken_languages_by_other_names": ["fil", "jw", "nb"]
 }

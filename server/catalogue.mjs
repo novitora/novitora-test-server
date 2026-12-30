@@ -12,18 +12,30 @@ export const specText = readFileSync(join(HERE, "openapi.json"));
 export const spec = JSON.parse(specText);
 const own = read("own.json");
 const formats = read("formats.json").data;
-const optionsOf = read("options.json");
+const kept = read("pairs.json");
 
 const mime = { ...own.content_types, ...Object.fromEntries(formats.map((one) => [one.name, one.content_type])) };
-const isPlayed = (format) => /^(audio|video)\//.test(mime[format] ?? "");
 
-/** pairs.docx.pdf: the options of `convert` that mean something when a docx becomes a pdf. */
+const factsOf = ([options, codes, notes, credits, seconds, bytes]) => ({
+  options: kept.options[options],
+  error_codes: kept.error_codes[codes],
+  notes: kept.notes[notes],
+  credits,
+  max_run_seconds: seconds,
+  max_file_size: bytes,
+});
+/** facts.docx.pdf: what `convert` says about turning a docx into a pdf. */
+const facts = Object.fromEntries(
+  Object.entries(kept.pairs).map(([from, targets]) => [
+    from,
+    Object.fromEntries(Object.entries(targets).map(([to, one]) => [to, factsOf(one)])),
+  ]),
+);
+/** pairs.docx.pdf: the options of `convert` that mean something then. */
 const pairs = Object.fromEntries(
-  formats.map(({ name, converts_to }) => [
-    name,
-    Object.fromEntries(
-      converts_to.map((to) => [to, optionsOf.from[name].filter((option) => optionsOf.to[to].includes(option))]),
-    ),
+  Object.entries(facts).map(([from, targets]) => [
+    from,
+    Object.fromEntries(Object.entries(targets).map(([to, { options }]) => [to, options])),
   ]),
 );
 
@@ -33,21 +45,34 @@ const convert = described.find(({ name }) => name === "convert");
 export const cat = {
   mime,
   pairs,
+  facts,
+  unchanged: factsOf(kept.unchanged),
   languages: own.languages,
+  spoken: own.spoken_languages,
+  spokenByOtherNames: own.spoken_languages_by_other_names,
+  waysOn: own.ways_on,
   samples: own.samples,
+  samplePages: own.sample_pages,
+  sampleTexts: own.sample_texts,
   comma_text: own.lists_as_text,
-  office_pdf: own.office,
+  codecs: own.codecs,
+  audioBitrates: own.audio_bitrates_kbps,
   sizes: Object.fromEntries(formats.map(({ name, max_file_size }) => [name, max_file_size])),
   join: {
     from: convert.file_fields.find(({ name }) => name === "files").accepts,
     to: own.several_pictures_become,
   },
-  isLong: (from, to) => isPlayed(from) || isPlayed(to),
-  most_seconds: own.most_seconds,
 };
 
 const wordFor = (table, name, otherwise) =>
   Object.entries(table).find(([, names]) => names.includes(name))?.[0] ?? otherwise;
+
+/** What the start of a batch may hold. An entry of `jobs` is read like a start of its own, so here it is any object. */
+const batchOf = (name) => {
+  const { schema } = spec.paths[`/v1/batches/${name}`].post.requestBody.content["application/json"];
+  const { properties } = schema.$ref ? spec.components.schemas[schema.$ref.split("/").pop()] : schema;
+  return { properties: { ...properties, jobs: { ...properties.jobs, items: { type: "object" } } } };
+};
 
 export const tools = Object.fromEntries(
   read("tools.json").data.map(({ name }) => {
@@ -61,6 +86,7 @@ export const tools = Object.fromEntries(
         gives: wordFor(own.results, name, "pdf"),
         takes: new Set(tool.file_fields.map((field) => field.name)),
         body: { required: tool.input_schema.required, properties: { ...seen, ...tool.settings_schema.properties } },
+        batch: batchOf(name),
         shown: (option) => option in seen,
       },
     ];

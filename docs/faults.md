@@ -10,11 +10,31 @@ curl -s http://127.0.0.1:8080/_faults -d '{"call": "start", "do": "drop_answer"}
 The next job is made and paid, and the connection breaks before its answer arrives. A client that sends the call again
 with the same `Idempotency-Key` gets that job; one without a key pays twice.
 
+## In one word
+
+For the tests of a program that uses the API. In Node.js `server.fail("convert", "password_required")` and the others
+send these, and `server.fault({ … })` sends anything on this page.
+
+| `do`            | What happens                                                            | Takes                                                                    |
+| --------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `fail_job`      | The next job of this tool fails with this code                          | `tool`, `code`; `at`: `"start"` refuses the start, before there is a job |
+| `slow_job`      | The next job of this tool takes so long, in real seconds                | `tool`, `seconds` (10)                                                   |
+| `lose_answer`   | The next start of this tool works and is paid, and its answer gets lost | `tool`                                                                   |
+| `limit`         | The next call hears 429 with a `Retry-After`                            | `seconds` (1)                                                            |
+| `webhook_late`  | The next event comes so much later                                      | `seconds` (5)                                                            |
+| `webhook_twice` | The next event comes twice, with the same id                            |                                                                          |
+| `webhook_order` | The next two events change places                                       |                                                                          |
+
+`times` says for how many, 1 when it is left out and 0 for all that follow. The same word sent again waits behind the
+first one. A code that the tool never gives is refused, with a list of those it can give.
+
 ## The addresses for a test
 
 | Address         | What it does                                                                              |
 | --------------- | ----------------------------------------------------------------------------------------- |
 | `POST /_faults` | Adds one fault, or a list of them                                                         |
+| `GET /_jobs`    | Every job: whether it would have been paid, what it would have cost, its repeat key       |
+| `GET /_calls`   | Every call without its headers, and what became of the answer                             |
 | `GET /_journal` | Every call with its headers, its time and what became of it, and every job with its files |
 | `POST /_reset`  | Forgets calls, faults, jobs and files                                                     |
 
@@ -34,7 +54,7 @@ in the address:
 | `/_switch/stop/<key>`            | Stops the team of this key: calls get 403 `account_blocked`                                  |
 | `/_switch/let-in/<key>`          | Lets the team in again                                                                       |
 
-## What every fault takes
+## What every other fault takes
 
 | Field    | Meaning                                                                                               | When left out |
 | -------- | ----------------------------------------------------------------------------------------------------- | ------------- |
