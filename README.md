@@ -99,6 +99,11 @@ node suite/start.mjs --script breaks.mjs
 A driver reads one scenario as one line of JSON, does what its `run` says, and writes one line of JSON back.
 `drivers/node.mjs` is the shortest way to see how. It belongs into `CLIENTS` in `suite/one.mjs`.
 
+### A published version, at the real API
+
+`stranger/` is apart from all this: it installs a published version from its README, runs the first example at the real API
+and breaks the line on the way. It needs a free test key: [stranger/README.md](stranger/README.md).
+
 ### Webhooks
 
 `webhooks/messages.json` has signed messages for every language: real ones, changed ones, old ones, and what each of them

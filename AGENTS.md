@@ -19,7 +19,9 @@ package has to survive (`scenarios/`, `drivers/`, `suite/`). Plain Node.js, no d
 
 - **Never the real API.** A driver takes `http://127.0.0.1:<port>` and nothing else, before it loads a package, and the
   suite refuses to run where something else can be reached: anything on Linux, the real API on macOS and Windows. Never add a way around it, not for a debug run either.
-- **No real key,** here or in a scenario. The keys, secrets and signatures in this repository belong to nobody.
+  The one exception is `stranger/`, a program of its own that tries a published version at the real API. It shares no code
+  with the rest and runs neither in `npm test` nor in the CI.
+- **No real key,** here or in a scenario; `stranger/` reads a free test key from its environment. The keys, secrets and signatures in this repository belong to nobody.
 - **The server is reached from this machine only,** and no web page of another machine gets an answer.
 - **Only what the API says:** the server knows the API from the answers in `server/api/`. What none of them says stands in
   `server/api/own.json`, written by hand. Never edit the copies.
@@ -40,7 +42,7 @@ package has to survive (`scenarios/`, `drivers/`, `suite/`). Plain Node.js, no d
 `server/main.mjs` start, journal, reset, who may ask · `server/requests.mjs` every address · `server/faults.mjs` and
 `server/send.mjs` the mistakes · `server/api/` what the live API says · `drivers/` one for each client · `suite/one.mjs`
 one scenario with one client · `suite/judge.mjs` what `expect` understands · `suite/guard.mjs` what keeps it on this
-machine · `suite/prepare.mjs` the packages · `webhooks/` signed messages, made by `make.mjs` · `tests/` tests of all this ·
+machine · `suite/prepare.mjs` the packages · `webhooks/` signed messages, made by `make.mjs` · `stranger/` a published version, installed and used from its README · `tests/` tests of all this ·
 `docs/faults.md` the mistakes in words.
 
 ## Ownership, licence and attribution
