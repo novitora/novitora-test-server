@@ -146,6 +146,16 @@ and breaks the line on the way. It needs a free test key: [stranger/README.md](s
 has to lead to. A message whose `now` is `null` is signed at that moment by `webhooks/sign.mjs`, so that the clock of the
 computer is tried too. The secrets in it belong to nobody.
 
+## The published packages, every hour
+
+The scenarios say whether a package survives a bad day. They don't say whether it can still be installed this morning. So
+[`check-published.yml`](.github/workflows/check-published.yml) installs the newest published version of each package every
+hour, on a fresh machine, and uses it as a customer does, at the real API with a free test key. Once a day it does the
+same on Windows and macOS, with the oldest and the newest Node.js and Python, on Bun, on Deno and in a Cloudflare Worker.
+
+First it makes one call without any of our packages. When that fails too, no package is at fault. The results of the last
+three days are one file, `published.json`, on the branch [`results`](../../tree/results).
+
 ## License
 
 [MIT](LICENSE) for the code in this repository. The Novitora service, its API and its name are not part of it: see

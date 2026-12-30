@@ -172,3 +172,37 @@ test("nothing fetches a stranger's program", () => {
   assert.equal(checkScript("stage-npm.sh", "npm install a", { handsOver: true }).length, 1);
   assert.deepEqual(checkScript("stage-npm.sh", 'npm stage publish "$tarball"', { handsOver: true }), []);
 });
+
+test("the test key environment stays read-only and on workflow_dispatch alone", () => {
+  const published = (on, extra = "") => `name: Check
+on:
+  ${on}
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    environment: published-packages
+${extra}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm install --global bun
+`;
+  const checkLock = "'.github/workflows/check-published.yml':";
+  assert.deepEqual(checkWorkflow("check-published.yml", published("workflow_dispatch:"), checkLock), []);
+  assert.match(
+    checkWorkflow("check-published.yml", published("pull_request:\n  workflow_dispatch:"), checkLock).join("\n"),
+    /workflow_dispatch/,
+  );
+  assert.match(
+    checkWorkflow(
+      "check-published.yml",
+      published("workflow_dispatch:", "    permissions:\n      contents: write"),
+      checkLock,
+    ).join("\n"),
+    /may write/,
+  );
+  assert.match(checkWorkflow("release.yml", published("workflow_dispatch:"), lock).join("\n"), /may write/);
+});
