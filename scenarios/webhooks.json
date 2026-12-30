@@ -750,5 +750,32 @@
       "starts": 0,
       "within_ms": 15000
     }
+  },
+  {
+    "id": "webhook-without-an-id-in-its-body",
+    "title": "An event has its id only in the signed header",
+    "why": "Whoever remembers events by an empty id takes the second one for the first.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0"
+    },
+    "needs": ["webhooks"],
+    "run": {
+      "message": "without-an-id-in-its-body",
+      "do": ["check_webhook"]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "events": [
+          {
+            "id": "evt_suite0000000000001",
+            "type": "job.succeeded"
+          }
+        ]
+      },
+      "all_calls": 0,
+      "within_ms": 15000
+    }
   }
 ]

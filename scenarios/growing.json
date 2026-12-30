@@ -430,5 +430,51 @@
       },
       "within_ms": 10000
     }
+  },
+  {
+    "id": "a-job-in-a-state-of-a-batch",
+    "title": "A job says a word that only a batch has",
+    "why": "A batch ends in \"finished\". A job never does, so for a job that word means: not yet.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.0"
+    },
+    "files": {
+      "invoice.docx": "slow"
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "answer_at_once"
+      },
+      {
+        "call": "start",
+        "do": "change_answer",
+        "set": {
+          "status": "finished"
+        }
+      },
+      {
+        "call": "read",
+        "do": "change_answer",
+        "set": {
+          "status": "finished"
+        }
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000
+    }
   }
 ]
