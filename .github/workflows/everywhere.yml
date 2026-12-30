@@ -1,0 +1,331 @@
+# The packed packages in every place that places/places.json names. Short on each pull request, here and in the four
+# packages, which call this file; long every night; once a week with the newest of everything.
+name: Everywhere
+
+on:
+  pull_request:
+  schedule:
+    - cron: "17 1 * * 1-6"
+    - cron: "17 1 * * 0" # with the newest images and tools instead of the pinned ones
+  workflow_dispatch:
+    inputs:
+      long:
+        description: macOS, Windows and big files too
+        type: boolean
+        default: true
+      newest:
+        description: The newest of everything
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      package:
+        description: Whose pull request or release this is - node, cli, python or action
+        type: string
+        required: true
+      artifact:
+        description: The artifact with its packed file, or with action.yml, README.md and dist/
+        type: string
+        required: true
+      long:
+        type: boolean
+        default: false
+      commit:
+        description: Full commit hash of novitora-test-server to check out, the same as behind @
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: everywhere-${{ github.workflow }}-${{ github.ref }}-${{ inputs.package }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NEWEST: ${{ (github.event_name == 'schedule' && github.event.schedule == '17 1 * * 0') || inputs.newest }}
+  # A package that is about to go out has no known faults.
+  PLACES_STRICT: ${{ inputs.package }}
+
+jobs:
+  linux:
+    name: Linux, ${{ matrix.part.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - name: "Node.js, Bun, Deno, Action"
+            only: "node.js,bun,deno,action"
+          - name: Python
+            only: python
+          - name: "pages, functions"
+            only: "chrome,firefox,safari,page made,cloudflare,supabase,jest"
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: novitora/novitora-test-server
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+      - uses: astral-sh/setup-uv@v10.4.2
+      - if: inputs.artifact
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          path: given
+      - name: Get the packages as a customer does
+        id: packages
+        shell: bash
+        env:
+          PACKAGE: ${{ inputs.package }}
+        run: |
+          given=()
+          if [ -n "$PACKAGE" ]; then
+            if [ "$PACKAGE" = action ]; then file=given; else file=$(find given -name '*.tgz' -o -name '*.whl'); fi
+            [ "$(wc -l <<< "$file")" -eq 1 ] && [ -e "$file" ] || { echo "::error::the artifact has to hold one packed file, and has: $file"; exit 1; }
+            given=("--$PACKAGE" "$file")
+          fi
+          (cd places/tools && npm ci --ignore-scripts --no-audit --no-fund)
+          if [ "$NEWEST" = true ]; then node places/newest.mjs; fi
+          node places/packages.mjs packages-everywhere "${given[@]}"
+      - name: Run the short list in each place
+        env:
+          PACKAGE: ${{ inputs.package }}
+          ONLY: ${{ matrix.part.only }}
+        run: |
+          more=()
+          if [ -n "$PACKAGE" ]; then more+=(--for "$PACKAGE" --may-be-none); fi
+          if [ "$NEWEST" = true ]; then more+=(--newest); fi
+          node places/run.mjs packages-everywhere --only "$ONLY" "${more[@]}"
+
+  checks:
+    name: Examples, types, sizes
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: novitora/novitora-test-server
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+      - uses: astral-sh/setup-uv@v10.4.2
+      - if: inputs.artifact
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          path: given
+      - name: Get the packages as a customer does
+        id: packages
+        shell: bash
+        env:
+          PACKAGE: ${{ inputs.package }}
+        run: |
+          given=()
+          if [ -n "$PACKAGE" ]; then
+            if [ "$PACKAGE" = action ]; then file=given; else file=$(find given -name '*.tgz' -o -name '*.whl'); fi
+            [ "$(wc -l <<< "$file")" -eq 1 ] && [ -e "$file" ] || { echo "::error::the artifact has to hold one packed file, and has: $file"; exit 1; }
+            given=("--$PACKAGE" "$file")
+          fi
+          (cd places/tools && npm ci --ignore-scripts --no-audit --no-fund)
+          if [ "$NEWEST" = true ]; then node places/newest.mjs; fi
+          node places/packages.mjs packages-everywhere "${given[@]}"
+      - run: node places/examples.mjs packages-everywhere
+        if: always() && steps.packages.outcome == 'success'
+      - name: A mistake in an example is noticed
+        if: always() && steps.packages.outcome == 'success'
+        run: node places/examples.mjs packages-everywhere --spoil
+      - run: node places/types.mjs packages-everywhere
+        if: always() && steps.packages.outcome == 'success'
+      - run: node places/size.mjs packages-everywhere
+        if: always() && steps.packages.outcome == 'success'
+      - run: node places/readme.mjs --installed packages-everywhere
+        if: always() && steps.packages.outcome == 'success'
+
+  action:
+    name: The Action as a step${{ matrix.container && ', in a container' || '' }}
+    if: inputs.package == '' || inputs.package == 'action'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: ${{ matrix.container }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Neither has Node.js: the runner brings its own.
+        container: ["", "debian:bookworm-slim", "alpine:3.23"]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: novitora/novitora-test-server
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+      - if: "!matrix.container"
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+      - if: inputs.artifact
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          path: the-action
+      - if: "!inputs.artifact"
+        uses: actions/checkout@v7.0.1
+        with:
+          repository: novitora/novitora-convert-action
+          ref: v1
+          path: the-action
+          persist-credentials: false
+      - name: Block the real API and start the test server
+        shell: sh
+        run: |
+          names="api.novitora.com upload.novitora.com novitorafiles.com"
+          line="127.0.0.1 $names"
+          if [ "$(id -u)" = 0 ]; then echo "$line" >> /etc/hosts; else echo "$line" | sudo tee -a /etc/hosts; fi
+          node=$(command -v node || for one in /__e/node24*/bin/node; do "$one" -v > /dev/null 2>&1 && echo "$one" && break; done)
+          nohup "$node" server/main.mjs 8080 20 > server.log 2>&1 &
+          "$node" places/wait.mjs http://127.0.0.1:8080 || { cat server.log; exit 1; }
+          mkdir in && echo "a text" > in/one.docx && echo "another" > in/two.docx
+      - uses: ./the-action
+        id: convert
+        with:
+          api-key: nvt_live_eu_demo # made up: only the test server knows it
+          base-url: http://127.0.0.1:8080
+          tool: convert
+          files: in/*.docx
+          to: pdf
+          output-dir: out
+      - shell: sh
+        env:
+          PATHS: ${{ steps.convert.outputs.paths }}
+        run: test -s out/one.pdf && test -s out/two.pdf && [ "$(printf '%s\n' "$PATHS" | grep -c pdf)" = 2 ]
+
+  machines:
+    name: ${{ matrix.machine }}
+    # Every night, and when somebody asks for the long list.
+    if: github.event_name == 'schedule' || inputs.long
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [macos-15-intel, windows-latest]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: novitora/novitora-test-server
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22.21.0
+      # As JSON, and without a slash in the command: bash on Windows would make a path of its own out of it.
+      - shell: bash
+        run: echo "NODE_22=$(node -p 'JSON.stringify(process.execPath)')" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - shell: bash
+        run: echo "NODE_24=$(node -p 'JSON.stringify(process.execPath)')" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+      - uses: astral-sh/setup-uv@v10.4.2
+      - if: inputs.artifact
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          path: given
+      - name: Get the packages as a customer does
+        id: packages
+        shell: bash
+        env:
+          PACKAGE: ${{ inputs.package }}
+        run: |
+          given=()
+          if [ -n "$PACKAGE" ]; then
+            if [ "$PACKAGE" = action ]; then file=given; else file=$(find given -name '*.tgz' -o -name '*.whl'); fi
+            [ "$(wc -l <<< "$file")" -eq 1 ] && [ -e "$file" ] || { echo "::error::the artifact has to hold one packed file, and has: $file"; exit 1; }
+            given=("--$PACKAGE" "$file")
+          fi
+          (cd places/tools && npm ci --ignore-scripts --no-audit --no-fund)
+          if [ "$NEWEST" = true ]; then node places/newest.mjs; fi
+          node places/packages.mjs packages-everywhere "${given[@]}"
+      - name: Install the other places
+        shell: bash
+        run: |
+          node=$(node -p 'JSON.stringify(process.execPath)')
+          echo "PLACES_NODES={\"22.21.0\":$NODE_22,\"24\":$NODE_24,\"26\":$node}" >> "$GITHUB_ENV"
+          version() { node -p "/:([\\d.]+)/.exec(require('./places/places.json').images.$1)[1]"; }
+          if [ "$NEWEST" = true ]; then npm install --global bun@latest deno@latest
+          else npm install --global "bun@$(version bun)" "deno@$(version deno)"; fi
+          # On Windows npm starts them through a .cmd file, which no program can start without a shell.
+          if [ "$RUNNER_OS" = Windows ]; then
+            find "$(npm root --global)" -name bun.exe -o -name deno.exe | while read -r one; do
+              if "$one" --version > /dev/null 2>&1; then cygpath -w "$(dirname "$one")"; fi
+            done | tee -a "$GITHUB_PATH"
+          fi
+          node -p 'require("./places/places.json").python.versions.join("\n")' | xargs uv python install
+          browsers=$(node -p 'path.resolve("browsers")')
+          echo "PLAYWRIGHT_BROWSERS_PATH=$browsers" >> "$GITHUB_ENV"
+          (cd places/tools && PLAYWRIGHT_BROWSERS_PATH=$browsers node ./node_modules/playwright/cli.js install chromium firefox webkit)
+      - name: Block the real API
+        shell: bash
+        run: |
+          hosts=/etc/hosts; [ "$RUNNER_OS" = Windows ] && hosts=/c/Windows/System32/drivers/etc/hosts
+          lines=$'\n127.0.0.1 api.novitora.com upload.novitora.com novitorafiles.com\n::1 api.novitora.com upload.novitora.com novitorafiles.com'
+          if [ "$RUNNER_OS" = Windows ]; then echo "$lines" >> "$hosts"; else echo "$lines" | sudo tee -a "$hosts" > /dev/null; fi
+      - name: Run the short list in each place
+        env:
+          PACKAGE: ${{ inputs.package }}
+        shell: bash
+        run: node places/run.mjs packages-everywhere ${PACKAGE:+--for "$PACKAGE" --may-be-none}
+      - name: Big files
+        if: always() && steps.packages.outcome == 'success' && inputs.package != 'cli' && inputs.package != 'action'
+        shell: bash
+        run: node places/big-files.mjs packages-everywhere
+
+  big-files:
+    name: Linux, big files
+    if: (github.event_name == 'schedule' || inputs.long) && inputs.package != 'cli' && inputs.package != 'action'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: novitora/novitora-test-server
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+      - uses: astral-sh/setup-uv@v10.4.2
+      - if: inputs.artifact
+        uses: actions/download-artifact@v8.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          path: given
+      - name: Get the packages as a customer does
+        id: packages
+        shell: bash
+        env:
+          PACKAGE: ${{ inputs.package }}
+        run: |
+          given=()
+          if [ -n "$PACKAGE" ]; then
+            if [ "$PACKAGE" = action ]; then file=given; else file=$(find given -name '*.tgz' -o -name '*.whl'); fi
+            [ "$(wc -l <<< "$file")" -eq 1 ] && [ -e "$file" ] || { echo "::error::the artifact has to hold one packed file, and has: $file"; exit 1; }
+            given=("--$PACKAGE" "$file")
+          fi
+          (cd places/tools && npm ci --ignore-scripts --no-audit --no-fund)
+          if [ "$NEWEST" = true ]; then node places/newest.mjs; fi
+          node places/packages.mjs packages-everywhere "${given[@]}"
+      - run: node places/big-files.mjs packages-everywhere
+      - name: Every scenario in Bun and Deno, with a file of more than 4 GB
+        if: always() && steps.packages.outcome == 'success' && (inputs.package == '' || inputs.package == 'node')
+        run: node places/run.mjs packages-everywhere --all --only bun,deno ${{ env.NEWEST == 'true' && '--newest' || '' }}

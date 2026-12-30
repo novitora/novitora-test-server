@@ -82,6 +82,27 @@ computer itself, so block them first, in `/etc/hosts` or `C:\Windows\System32\dr
 
 Then start `node suite/run.mjs`, which takes the same options.
 
+### In every place that we name
+
+`places/places.json` lists what the packages run on, from Node.js on Windows to a Cloudflare Worker. These programs take the
+packed files through the short list there, and the lists in the READMEs are written from the same file.
+
+```sh
+(cd places/tools && npm ci --ignore-scripts)
+node places/packages.mjs <empty folder>        # the packed files, installed as a customer does; needs uv
+node places/run.mjs <folder>                   # --list, --only bun,3.11, --for node
+node places/examples.mjs <folder>              # every example of every page, unchanged
+node places/types.mjs <folder>                 # the strictest TypeScript, mypy and pyright
+node places/size.mjs <folder>                  # against the limits in places.json
+```
+
+On Linux each place is a container without a network. On macOS and Windows it is the machine itself: block the real API as
+described above, install the other places, and name each Node.js in `PLACES_NODES`, as `.github/workflows/everywhere.yml`
+does. `places/big-files.mjs` moves files of 1 GB and refuses one of 4 GB: run it on GitHub or in a virtual machine.
+
+What the published packages still get wrong stands in `places/known-red.json`. With `PLACES_STRICT=1` that list does not count,
+and with `PLACES_STRICT=node` not for that package: so one is tried before it goes out.
+
 ### What a scenario looks like
 
 ```json
