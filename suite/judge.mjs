@@ -263,6 +263,8 @@ const SAVED = {
 /** Their drivers write nothing of their own beside the answer. The command and the Action also talk to people there. */
 const LIBRARIES = ["node", "python", "asyncio"];
 const LINE_OF_THE_LOG = /\bnovitora\b.*\brun=|\b(DEBUG|INFO|WARNING|ERROR|CRITICAL):novitora\b/i;
+/** Only there when the log is on. A warning comes in any case. */
+const LINE_ABOUT_WORK = /\bnovitora\b.*\brun=/i;
 /** Without the page that a warning names, and without the place in a program that a line of a stack names. */
 const withoutHarmless = (line) =>
   line
@@ -282,7 +284,7 @@ const toldSecrets = (all) => {
     .join("\n");
   const outputs = outputsOf(journal).map(({ name }) => name);
   const paths = [...given, ...Object.keys(before), ...Object.keys(files), ...outputs, scenario.run?.save_to ?? ""];
-  const names = paths.map((path) => path.split("/").at(-1));
+  const names = paths.map((path) => path.split(/[\\/]/).at(-1));
   const links = journal.calls
     .filter(({ kind }) => ["upload", "download"].includes(kind))
     .flatMap(({ path }) => path.split(/[/?&=]/).filter((part) => part.length >= 16));
@@ -295,7 +297,7 @@ const toldSecrets = (all) => {
 const saidNothing = ({ client, runs, journal }) => {
   const isMute = !runs.some(({ answer }) => answer) || !journal.calls.some(({ path }) => path.startsWith("/v1/"));
   if (!LIBRARIES.includes(client) || isMute) return [];
-  const isInTheLog = runs.some(({ err = "" }) => LINE_OF_THE_LOG.test(err));
+  const isInTheLog = runs.some(({ err = "" }) => LINE_ABOUT_WORK.test(err));
   return [
     ...(runs.some(({ answer }) => answer?.told?.length) ? [] : ["the function heard nothing"]),
     ...(isInTheLog ? [] : ["the log has no line"]),

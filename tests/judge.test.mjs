@@ -84,8 +84,10 @@ test("what is excused hides nothing else", () => {
   const log = { given, client: "python", scenario: { run: { log: true } } };
   assert.equal(toldOf({ ...log, line: "WARNING:novitora:again with film.mov" }).length, 1);
   assert.deepEqual(toldOf({ ...log, line: "INFO:httpx2:HTTP Request: GET http://127.0.0.1:1/..." }), []);
-  const jobs = [{ outputs: [{ name: "../evil.pdf" }] }];
-  assert.equal(toldOf({ line: "novitora run=1 not saved: evil.pdf", journal: { calls: [], jobs } }).length, 1);
+  for (const name of ["../evil.pdf", "..\\evil.pdf"]) {
+    const journal = { calls: [], jobs: [{ outputs: [{ name }] }] };
+    assert.equal(toldOf({ line: "novitora run=1 not saved: evil.pdf", journal }).length, 1, name);
+  }
 });
 
 test("a file that was saved or was there before has a name too, and a link is one without its beginning", () => {
@@ -103,5 +105,9 @@ test("with everything on, a library that tells nothing is red", () => {
   assert.equal(toldOf({ told: true, journal, line }).length, 1);
   assert.equal(toldOf({ told: true, journal, event }).length, 1);
   assert.deepEqual(toldOf({ told: true, journal, line, event }), []);
+  // A warning comes without the log as well.
+  assert.deepEqual(toldOf({ told: true, journal, line: "WARNING:novitora:on_event failed", event }), [
+    "the log has no line",
+  ]);
   assert.deepEqual(toldOf({ journal }), []);
 });
