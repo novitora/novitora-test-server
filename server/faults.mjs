@@ -48,6 +48,8 @@ const TAKES = {
   cut: ["after_bytes", "from_the_end", "size"],
   wrong_size: ["by"],
   other_bytes: ["at"],
+  arrives_changed: ["at"],
+  swap_parts: [],
   ignore_range: [],
   answer_at_once: [],
   web_page: ["text"],

@@ -152,6 +152,8 @@ export const takePart = (f, i, bytes) => {
   const { up } = f;
   if (i < up.next) return; // hashed already: the answer to it was lost, and it came again
   up.parts[i] = bytes;
+  up.sums ??= [];
+  up.sums[i] = sha(bytes);
   if (f.size <= KEPT_WHOLE) return;
   up.hash ??= crypto.createHash("sha256");
   up.next ??= 0;
@@ -164,12 +166,31 @@ export const takePart = (f, i, bytes) => {
   }
 };
 export const missing = (f) => f.up.parts.flatMap((p, i) => (p ? [] : [i + 1]));
+/** The SHA-256 of a file that came in one piece, or of the checksums of its parts in their order. */
+export const checksums = (f) => {
+  if (f.status !== "ready") return { sha256: null, sha256_parts: null };
+  if (f.up?.sums.length > 1) return { sha256: null, sha256_parts: sha(Buffer.from(f.up.sums.join(""), "hex")) };
+  f.sum ??= f.up?.sums[0] ?? (f.bytes ? sha(f.bytes) : null);
+  return { sha256: f.sum, sha256_parts: null };
+};
+/** Refuses bytes that are not those whose SHA-256 the caller named (`Content-Digest`, RFC 9530). */
+export const checkDigest = ({ "content-digest": said }, bytes, what) => {
+  const [, digest] = /^\s*sha-256=:([A-Za-z0-9+/]{43}=):\s*$/.exec(said ?? "") ?? [];
+  if (!digest || digest === Buffer.from(sha(bytes), "hex").toString("base64")) return;
+  const fail = new Fail(
+    "file_not_uploaded",
+    `${what} arrived with other bytes than its Content-Digest says. Send the same bytes again.`,
+  );
+  fail.body.retryable = true;
+  throw fail;
+};
 export const partSize = (f, i) => Math.min(f.up.part_size, f.size - i * f.up.part_size);
 export const showFile = (f, c) => ({
   id: f.id,
   name: f.name,
   content_type: cat.mime[f.format ?? ext(f.name)] ?? null,
   size: f.size,
+  ...checksums(f),
   status: f.status === "ready" && over(f) ? "deleted" : f.status,
   label: f.label,
   page: f.page,

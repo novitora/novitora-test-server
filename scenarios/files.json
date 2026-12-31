@@ -950,6 +950,116 @@
     }
   },
   {
+    "id": "a-part-that-arrives-changed",
+    "title": "A part arrives changed",
+    "why": "One byte became another one on its way. The API hears it from Content-Digest, and the part is sent again.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.9"
+    },
+    "sizes": {
+      "film.mov": 120000000
+    },
+    "faults": [
+      {
+        "call": "part",
+        "nth": 2,
+        "do": "arrives_changed"
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "film.mov",
+      "to": "mp4",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 40000,
+      "sent": [120000000],
+      "calls": {
+        "start_upload": 1,
+        "part": 4
+      }
+    }
+  },
+  {
+    "id": "two-parts-in-the-wrong-order",
+    "title": "Two parts arrive in the wrong order",
+    "why": "Every part is right, and together they are another file. It is noticed before the job starts, and the file is sent again.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.9"
+    },
+    "sizes": {
+      "film.mov": 120000000
+    },
+    "faults": [
+      {
+        "call": "start_upload",
+        "do": "swap_parts"
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "film.mov",
+      "to": "mp4",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 60000,
+      "sent": [120000000],
+      "calls": {
+        "start_upload": 2
+      }
+    }
+  },
+  {
+    "id": "one-wrong-byte-in-a-download",
+    "title": "One byte of the download is wrong",
+    "why": "The size is right and one byte is not. Such a file never gets its name, and the download starts again.",
+    "failed": {
+      "client": "node",
+      "version": "1.7.9"
+    },
+    "files": {
+      "invoice.docx": "300000-bytes"
+    },
+    "faults": [
+      {
+        "call": "download",
+        "do": "other_bytes",
+        "at": 150000
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "invoice.docx",
+      "to": "pdf",
+      "save_to": "out/"
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 1,
+      "repeat_keys": 1,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "within_ms": 20000,
+      "calls": {
+        "download": 2
+      }
+    }
+  },
+  {
     "id": "a-file-arrives-whole",
     "title": "A file is sent",
     "why": "What the job read is as long as what lies on the disk.",
