@@ -15,6 +15,19 @@ const fits = (value, wanted) =>
 /** By the clock of the driver: how long its language takes to start is no business of the package. */
 const timeOf = ({ answer, ms }) => answer?.ms ?? ms;
 
+/** The part of an event that is the same at every run: no times, no ids, no port. */
+const inWords = (event, runs) => {
+  if (!runs.includes(event.run)) runs.push(event.run);
+  const words = {
+    run: () => `${event.tool} ${event.state}`,
+    call: () => `${event.call} ${event.status ?? event.error}, tries: ${event.attempts}`,
+    retry: () => `${event.call} ${event.reason}, try ${event.attempt} follows`,
+    progress: () => `${event.what} ${event.bytes} of ${event.of}`,
+    job: () => `${event.status}`,
+  }[event.type];
+  return `${runs.indexOf(event.run) + 1} ${event.type}: ${words ? words() : "nobody here knows this event"}`;
+};
+
 const outputsOf = (journal) => journal.jobs.flatMap((job) => job.outputs.map((file) => ({ ...file, job })));
 
 const CHECKS = {
@@ -198,6 +211,14 @@ const CHECKS = {
       const there = journal.calls.filter((call) => call.path.split("?")[0] === path).length;
       return there === number ? [] : [`${there} calls went to ${path}, and should be ${number}`];
     }),
+  /** What the library said about its work, in this order. All clients that can say it say the same. */
+  tells: (wanted, { last }) => {
+    const runs = [];
+    const got = (last.answer?.told ?? []).map((event) => inWords(event, runs));
+    return JSON.stringify(got) === JSON.stringify(wanted)
+      ? true
+      : `it told ${got.length} things, and should tell ${wanted.length}:\n           ${got.join("\n           ")}`;
+  },
   within_ms: (wanted, { ms }) => ms <= wanted || `it took ${ms} ms, and should take ${wanted} at most`,
   at_least_ms: (wanted, { ms }) => ms >= wanted || `it took ${ms} ms, and should take ${wanted} at least`,
   went_on: (wanted, { last }) =>
@@ -239,6 +260,50 @@ const SAVED = {
   nothing: ({ fresh }) => Object.entries(fresh).map(([path, { size }]) => `${path} (${size} bytes) is left behind`),
 };
 
+/** Their drivers write nothing of their own beside the answer. The command and the Action also talk to people there. */
+const LIBRARIES = ["node", "python", "asyncio"];
+const LINE_OF_THE_LOG = /\bnovitora\b.*\brun=|\b(DEBUG|INFO|WARNING|ERROR|CRITICAL):novitora\b/i;
+/** Only there when the log is on. A warning comes in any case. */
+const LINE_ABOUT_WORK = /\bnovitora\b.*\brun=/i;
+/** Without the page that a warning names, and without the place in a program that a line of a stack names. */
+const withoutHarmless = (line) =>
+  line
+    .replace(/https:\/\/novitora\.com\/docs\/[\w/.#-]*/g, "")
+    .replace(/^(\s+at\s.*)\bfile:\/\/\/[^\s)"]+:\d+:\d+/, "$1");
+/** Everything that a library writes, unless the scenario switches on the log of others as well. */
+const linesOfTheLog = ({ client, scenario }, { err = "" }) => {
+  const isAll = LIBRARIES.includes(client) && !scenario.run?.log;
+  return err.split("\n").filter((line) => line && (isAll || LINE_OF_THE_LOG.test(line)));
+};
+
+/** What stands in the events or in the log, and never may: a key, a link or a part of one, the name of a file. */
+const toldSecrets = (all) => {
+  const { runs, given, before, files, journal, scenario } = all;
+  const told = runs
+    .flatMap((one) => [...linesOfTheLog(all, one).map(withoutHarmless), JSON.stringify(one.answer?.told ?? [])])
+    .join("\n");
+  const outputs = outputsOf(journal).map(({ name }) => name);
+  const paths = [...given, ...Object.keys(before), ...Object.keys(files), ...outputs, scenario.run?.save_to ?? ""];
+  const names = paths.map((path) => path.split(/[\\/]/).at(-1));
+  const links = journal.calls
+    .filter(({ kind }) => ["upload", "download"].includes(kind))
+    .flatMap(({ path }) => path.split(/[/?&=]/).filter((part) => part.length >= 16));
+  return [...new Set([KEY, "nvt_", "whsec_", "://", "token=", ...names, ...links])].filter(
+    (text) => text && (told.includes(text) || told.includes(JSON.stringify(text).slice(1, -1))),
+  );
+};
+
+/** With `--told` a library that made a call has said so, to the function and in the log. Else the search above proves nothing. */
+const saidNothing = ({ client, runs, journal }) => {
+  const isMute = !runs.some(({ answer }) => answer) || !journal.calls.some(({ path }) => path.startsWith("/v1/"));
+  if (!LIBRARIES.includes(client) || isMute) return [];
+  const isInTheLog = runs.some(({ err = "" }) => LINE_ABOUT_WORK.test(err));
+  return [
+    ...(runs.some(({ answer }) => answer?.told?.length) ? [] : ["the function heard nothing"]),
+    ...(isInTheLog ? [] : ["the log has no line"]),
+  ];
+};
+
 const judgeParts = (expect, all) =>
   Object.entries(expect).flatMap(([name, wanted]) => {
     const check = CHECKS[name];
@@ -256,7 +321,7 @@ export const isOnlySlow = (wrong) =>
   });
 
 /** Everything that is wrong, in words; an empty list is green. */
-export const judge = (expect, { client, runs, journal, files, given, before, scenario, outside }) => {
+export const judge = (expect, { client, runs, journal, files, given, before, scenario, outside, told }) => {
   const { but = {}, ...usual } = expect;
   for (const name of Object.keys(but)) if (!CLIENTS[name]) return [`"but" names ${name}, and there is no such client`];
   const expected = { ...usual, ...but[client] };
@@ -275,6 +340,9 @@ export const judge = (expect, { client, runs, journal, files, given, before, sce
   const wrong = judgeParts(expected, all);
   // What holds for every scenario, whatever it is about.
   if (said.includes(KEY) && !scenario.shows_key) wrong.push("the key is shown");
+  for (const secret of toldSecrets({ client, runs, given, before, files, journal, scenario }))
+    wrong.push(`what the library told of its work has ${show(secret)} in it`);
+  if (told) wrong.push(...saidNothing({ client, runs, journal }));
   if (!last.answer && !last.isForced && expected.ends !== "crash")
     wrong.push(`the driver gave no answer: ${last.said.slice(-500)}`);
   if (!scenario.stop)

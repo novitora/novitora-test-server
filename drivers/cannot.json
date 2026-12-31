@@ -26,7 +26,8 @@
       "webhooks": "the command checks no webhooks",
       "stop": "Ctrl-C has scenarios of its own",
       "require": "nobody loads the command as a library",
-      "pickle": "nobody loads the command as a library"
+      "pickle": "nobody loads the command as a library",
+      "events": "the command shows what happens itself, and hands no events on"
     }
   },
   "action": {
@@ -40,7 +41,8 @@
       "webhooks": "the Action checks no webhooks",
       "stop": "a workflow stops the whole step",
       "require": "nobody loads the Action as a library",
-      "pickle": "nobody loads the Action as a library"
+      "pickle": "nobody loads the Action as a library",
+      "events": "the Action shows what happens in its log, and hands no events on"
     },
     "not_these": {
       "a-zip-is-no-picture": "output-dir is always a folder, never the name of a file"

@@ -56,3 +56,58 @@ test("only who was ended by force may be silent", () => {
   assert.deepEqual(silent(true), []);
   assert.equal(silent(false).length, 2);
 });
+
+/** What is wrong when a library writes this line, or tells this. */
+const toldOf = ({ line = "", event, ...more }) => {
+  const answer = { ...run.answer, ...(event && { told: [event] }) };
+  return judge({}, { ...all, runs: [{ ...run, err: line, answer }], before: {}, scenario: {}, outside: [], ...more });
+};
+
+test("a secret in the log is seen, in whatever form the line is", () => {
+  const given = new Set(["in/film.mov", "a\\b.txt"]);
+  for (const line of [
+    "novitora: run=1 GET http://127.0.0.1:1/x",
+    "DEBUG:novitora:uploading film.mov",
+    "  second line of film.mov",
+    "novitora run=1 call key=nvt_test_eu_other",
+  ])
+    assert.equal(toldOf({ line, given }).length, 1, line);
+  assert.equal(toldOf({ line: "DEBUG:novitora:film.mov", given, client: "cli" }).length, 1);
+  assert.equal(toldOf({ event: { file: "a\\b.txt" }, given }).length, 1);
+  assert.deepEqual(toldOf({ line: "See https://novitora.com/docs/api/changelog.\n at x (file:///p/y.js:1:2)" }), []);
+});
+
+test("what is excused hides nothing else", () => {
+  const given = new Set(["in/film.mov"]);
+  assert.equal(toldOf({ line: "novitora run=1 upload file:///tmp/in/film.mov", given }).length, 2);
+  assert.equal(toldOf({ event: { error: "file:///p/y.js:1:2", file: "film.mov" }, given }).length, 2);
+  const log = { given, client: "python", scenario: { run: { log: true } } };
+  assert.equal(toldOf({ ...log, line: "WARNING:novitora:again with film.mov" }).length, 1);
+  assert.deepEqual(toldOf({ ...log, line: "INFO:httpx2:HTTP Request: GET http://127.0.0.1:1/..." }), []);
+  for (const name of ["../evil.pdf", "..\\evil.pdf"]) {
+    const journal = { calls: [], jobs: [{ outputs: [{ name }] }] };
+    assert.equal(toldOf({ line: "novitora run=1 not saved: evil.pdf", journal }).length, 1, name);
+  }
+});
+
+test("a file that was saved or was there before has a name too, and a link is one without its beginning", () => {
+  assert.equal(toldOf({ line: "saved mine.pdf", files: { "out/mine.pdf": { start: "" } } }).length, 1);
+  assert.equal(toldOf({ line: "to mine.pdf", scenario: { run: { save_to: "out/mine.pdf" } } }).length, 1);
+  const calls = [{ kind: "download", path: "/_files/0123456789abcdef0123/r.pdf?x=1" }];
+  assert.equal(toldOf({ line: "GET /_files/0123456789abcdef0123", journal: { calls, jobs: [] } }).length, 1);
+});
+
+test("with everything on, a library that tells nothing is red", () => {
+  const journal = { calls: [{ kind: "start", path: "/v1/tools/convert" }], jobs: [] };
+  const line = "2026-12-30T10:00:00Z novitora run=1 run tool=convert state=started";
+  const event = { type: "run", run: 1 };
+  assert.equal(toldOf({ told: true, journal }).length, 2);
+  assert.equal(toldOf({ told: true, journal, line }).length, 1);
+  assert.equal(toldOf({ told: true, journal, event }).length, 1);
+  assert.deepEqual(toldOf({ told: true, journal, line, event }), []);
+  // A warning comes without the log as well.
+  assert.deepEqual(toldOf({ told: true, journal, line: "WARNING:novitora:on_event failed", event }), [
+    "the log has no line",
+  ]);
+  assert.deepEqual(toldOf({ journal }), []);
+});

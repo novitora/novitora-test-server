@@ -13,6 +13,7 @@
  *   --packages <folder>                           what a customer gets, as suite/prepare.mjs lays it out
  *   --server <folder>                             another test server: only it runs from there, never the judge
  *   --with "bun"                                  the program that runs the driver: "deno run -A", "python3.11"
+ *   --told                                        with the log on, and a listener that throws at every event
  *   --json                                        one line of JSON for each scenario, and nothing else
  *   --at-once <number>                            how many scenarios run at the same time
  *
@@ -37,6 +38,7 @@ const { values: asked } = parseArgs({
     packages: { type: "string", default: join(ROOT, "packages") },
     server: { type: "string", default: join(ROOT, "server") },
     with: { type: "string" },
+    told: { type: "boolean" },
     json: { type: "boolean" },
     "at-once": { type: "string" },
   },
@@ -94,6 +96,7 @@ const runNext = async ({ client, scenario }) => {
     packages,
     server: resolve(asked.server),
     runtime: asked.with,
+    told: asked.told,
   }).catch((error) => ({
     id: scenario.id,
     client,
