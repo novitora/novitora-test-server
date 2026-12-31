@@ -995,6 +995,129 @@
       "red": ["webhook-right", "webhook-sent-twice"]
     },
     {
+      "id": "handler-forgets-what-is-done",
+      "why": "An event that comes twice does its work twice.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/webhook-handlers.js",
+          "changes": [
+            {
+              "find": "await kept(\"done\", event, REMEMBERED)",
+              "put": "await kept(\"free\", event)"
+            }
+          ]
+        }
+      ],
+      "red": ["handler-same-event-twice"]
+    },
+    {
+      "id": "handler-sees-no-work-going-on",
+      "why": "Two copies at once do the work twice.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/webhook-handlers.js",
+          "changes": [
+            {
+              "find": "if (state !== \"new\")",
+              "put": "if (false)"
+            }
+          ]
+        }
+      ],
+      "red": ["handler-two-copies-at-once"]
+    },
+    {
+      "id": "handler-counts-failed-work-as-done",
+      "why": "Work that failed is never done.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/webhook-handlers.js",
+          "changes": [
+            {
+              "find": "await kept(\"free\", event)",
+              "put": "await kept(\"done\", event, REMEMBERED)"
+            }
+          ]
+        }
+      ],
+      "red": ["handler-work-that-fails-once"]
+    },
+    {
+      "id": "handler-checks-nothing",
+      "why": "Anybody can start the work.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/webhook-handlers.js",
+          "changes": [
+            {
+              "find": "event = await verifyWebhook(await read(), headers, {",
+              "put": "event = await (async (body) => JSON.parse(new TextDecoder().decode(body)))(await read(), headers, {"
+            }
+          ]
+        }
+      ],
+      "red": ["handler-changed-on-the-way", "handler-too-old", "handler-wrong-secret"]
+    },
+    {
+      "id": "handler-refuses-other-events",
+      "why": "What nobody waits for comes again and again.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/webhook-handlers.js",
+          "changes": [
+            {
+              "find": "status: 200, text: \"Nothing here",
+              "put": "status: 404, text: \"Nothing here"
+            }
+          ]
+        }
+      ],
+      "red": ["handler-unknown-kind"]
+    },
+    {
+      "id": "handler-blames-the-sender",
+      "why": "A mistake of the server looks like a false message.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/webhook-handlers.js",
+          "changes": [
+            {
+              "find": "const wasRead = (advice) => new NovitoraError(",
+              "put": "const wasRead = (advice) => new WebhookVerificationError("
+            }
+          ]
+        }
+      ],
+      "red": ["handler-body-was-read-before"]
+    },
+    {
+      "id": "handler-lets-in-without-a-secret",
+      "why": "A server that lost its secret takes everything.",
+      "client": "node",
+      "edits": [
+        {
+          "file": "node_modules/@novitora/sdk/dist/esm/webhook-handlers.js",
+          "changes": [
+            {
+              "find": "if (!secret?.length && !publicKeys)",
+              "put": "if (false)"
+            },
+            {
+              "find": "event = await verifyWebhook(await read(), headers, {",
+              "put": "event = await (async (body) => JSON.parse(new TextDecoder().decode(body)))(await read(), headers, {"
+            }
+          ]
+        }
+      ],
+      "red": ["handler-without-a-secret"]
+    },
+    {
       "id": "every-run-is-new-work",
       "why": "The same command, started again, pays again.",
       "client": "cli",

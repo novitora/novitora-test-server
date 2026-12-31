@@ -161,6 +161,46 @@ class Doing:
             event = novitora.verify_webhook(message["body"].encode(), message["headers"], **options)
             self.did.setdefault("events", []).append({"id": event["id"], "type": event["type"]})
 
+    async def handle_webhook(self):
+        message, how = run["message"], run["handler"]
+        ran = 0
+
+        def begin():
+            nonlocal ran
+            ran += 1
+            return ran
+
+        def end(time_it_ran):
+            if time_it_ran <= how.get("fails", 0):
+                raise ValueError("the work failed on purpose")
+
+        def work(_data):
+            mine = begin()
+            time.sleep(how.get("takes_ms", 0) / 1000)
+            end(mine)
+
+        async def work_async(_data):
+            mine = begin()
+            await asyncio.sleep(how.get("takes_ms", 0) / 1000)
+            end(mine)
+
+        handlers = {type: work_async if ASYNC else work for type in how.get("types", ["job.succeeded"])}
+        body = (message["body"] + how.get("body_ends", "")).encode()
+        if how.get("body_was_read"):
+            body = json.loads(body)
+        call = (body, message["headers"], handlers)
+        secret = how.get("secret", message["with"]["secret"])
+
+        async def send():
+            if ASYNC:
+                return (await novitora.handle_webhook_async(*call, secret=secret)).status
+            return (await asyncio.to_thread(novitora.handle_webhook, *call, secret=secret)).status
+
+        self.did["statuses"] = [
+            sorted(await asyncio.gather(*(send() for _ in range(copies)))) for copies in run["deliver"]
+        ]
+        self.did["ran"] = ran
+
     async def go_on(self, error):
         """What the guide tells people to do with such an error."""
         if error.batch:
