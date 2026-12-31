@@ -641,6 +641,265 @@
     }
   },
   {
+    "id": "handler-same-event-twice",
+    "title": "The same event twice does its work once",
+    "why": "An event that comes a second time is answered, and its work is not done again.",
+    "failed": {
+      "client": "node",
+      "version": "1.10.0",
+      "break": "handler-forgets-what-is-done"
+    },
+    "needs": ["a webhook handler"],
+    "run": {
+      "message": "by-the-real-clock",
+      "do": ["handle_webhook"],
+      "handler": {},
+      "deliver": [1, 1]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "statuses": [[200], [200]],
+        "ran": 1
+      },
+      "never_says": ["whsec_"],
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "handler-two-copies-at-once",
+    "title": "Two copies of an event at the same moment",
+    "why": "While the work on an event goes on, a second copy of it is told to come again, and does not start the work once more.",
+    "failed": {
+      "client": "node",
+      "version": "1.10.0",
+      "break": "handler-sees-no-work-going-on"
+    },
+    "needs": ["a webhook handler"],
+    "run": {
+      "message": "by-the-real-clock",
+      "do": ["handle_webhook"],
+      "handler": {
+        "takes_ms": 500
+      },
+      "deliver": [2]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "statuses": [[200, 409]],
+        "ran": 1
+      },
+      "never_says": ["whsec_"],
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "handler-work-that-fails-once",
+    "title": "Work that fails once is done with the next try",
+    "why": "When the work fails, the answer asks for the event again. The next try does the work, and the one after it does not.",
+    "failed": {
+      "client": "node",
+      "version": "1.10.0",
+      "break": "handler-counts-failed-work-as-done"
+    },
+    "needs": ["a webhook handler"],
+    "run": {
+      "message": "by-the-real-clock",
+      "do": ["handle_webhook"],
+      "handler": {
+        "fails": 1
+      },
+      "deliver": [1, 1, 1]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "statuses": [[500], [200], [200]],
+        "ran": 2
+      },
+      "never_says": ["whsec_"],
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "handler-changed-on-the-way",
+    "title": "A handler refuses a changed message",
+    "why": "One more space in the body, and it is not what we signed: nothing runs.",
+    "failed": {
+      "client": "node",
+      "version": "1.10.0",
+      "break": "handler-checks-nothing"
+    },
+    "needs": ["a webhook handler"],
+    "run": {
+      "message": "by-the-real-clock",
+      "do": ["handle_webhook"],
+      "handler": {
+        "body_ends": " "
+      },
+      "deliver": [1]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "statuses": [[400]],
+        "ran": 0
+      },
+      "never_says": ["whsec_"],
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "handler-too-old",
+    "title": "A handler refuses an old message",
+    "why": "A message that somebody kept and sends again is refused.",
+    "failed": {
+      "client": "node",
+      "version": "1.10.0",
+      "break": "handler-checks-nothing"
+    },
+    "needs": ["a webhook handler"],
+    "run": {
+      "message": "too-old-by-the-real-clock",
+      "do": ["handle_webhook"],
+      "handler": {},
+      "deliver": [1]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "statuses": [[400]],
+        "ran": 0
+      },
+      "never_says": ["whsec_"],
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "handler-wrong-secret",
+    "title": "A handler refuses a message with another secret",
+    "why": "A message for another webhook is refused.",
+    "failed": {
+      "client": "node",
+      "version": "1.10.0",
+      "break": "handler-checks-nothing"
+    },
+    "needs": ["a webhook handler"],
+    "run": {
+      "message": "by-the-real-clock",
+      "do": ["handle_webhook"],
+      "handler": {
+        "secret": "whsec_YW5vdGhlciBzZWNyZXQgb2YgdGhlIHN1aXRl"
+      },
+      "deliver": [1]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "statuses": [[400]],
+        "ran": 0
+      },
+      "never_says": ["whsec_"],
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "handler-unknown-kind",
+    "title": "An event that nobody waits for",
+    "why": "An event for which nobody gave a function is fine, or it would come again for a day.",
+    "failed": {
+      "client": "node",
+      "version": "1.10.0",
+      "break": "handler-refuses-other-events"
+    },
+    "needs": ["a webhook handler"],
+    "run": {
+      "message": "by-the-real-clock",
+      "do": ["handle_webhook"],
+      "handler": {
+        "types": ["job.failed"]
+      },
+      "deliver": [1]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "statuses": [[200]],
+        "ran": 0
+      },
+      "never_says": ["whsec_"],
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "handler-body-was-read-before",
+    "title": "Something read the message before the handler",
+    "why": "Something parsed the body before the handler. That is a mistake of the server, and its log says so.",
+    "failed": {
+      "client": "node",
+      "version": "1.10.0",
+      "break": "handler-blames-the-sender"
+    },
+    "needs": ["a webhook handler"],
+    "run": {
+      "message": "by-the-real-clock",
+      "do": ["handle_webhook"],
+      "handler": {
+        "body_was_read": true
+      },
+      "deliver": [1]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "statuses": [[500]],
+        "ran": 0
+      },
+      "says": ["read the body|as it arrived"],
+      "never_says": ["whsec_"],
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
+    "id": "handler-without-a-secret",
+    "title": "A handler without its secret lets nobody in",
+    "why": "A server that lost its secret lets nobody in, and says why.",
+    "failed": {
+      "client": "node",
+      "version": "1.10.0",
+      "break": "handler-lets-in-without-a-secret"
+    },
+    "needs": ["a webhook handler"],
+    "run": {
+      "message": "by-the-real-clock",
+      "do": ["handle_webhook"],
+      "handler": {
+        "secret": ""
+      },
+      "deliver": [1]
+    },
+    "expect": {
+      "ends": "ok",
+      "gives": {
+        "statuses": [[500]],
+        "ran": 0
+      },
+      "says": ["secret"],
+      "never_says": ["whsec_"],
+      "all_calls": 0,
+      "within_ms": 15000
+    }
+  },
+  {
     "id": "events-on-this-computer",
     "title": "Events on the computer of a developer",
     "why": "Whoever builds a program hears of a job that has ended as if the API had called it.",

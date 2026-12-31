@@ -6,6 +6,7 @@
 //   NOVITORA_PACKAGES=<folder with node_modules> node drivers/node.mjs
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -123,6 +124,66 @@ const STEPS = {
   },
   print: () => {
     console.error(inspect(client, { depth: 9, showHidden: true }), JSON.stringify(client), String(client));
+  },
+  /** Both handlers, each with a memory and a server of its own. Where they differ, both answers stand in `statuses`. */
+  handle_webhook: async () => {
+    const { webhookHandler, nodeWebhookHandler } = await import(pathToFileURL(entry("./webhooks", "import")));
+    const { body, headers } = run.message;
+    const { types = ["job.succeeded"], secret = run.message.with.secret, fails = 0, takes_ms: takes = 0 } = run.handler;
+    const make = (handler) => {
+      const own = { ran: 0 };
+      const work = async () => {
+        const time = ++own.ran;
+        await new Promise((done) => setTimeout(done, takes));
+        if (time <= fails) throw new Error("the work failed on purpose");
+      };
+      own.handler = handler(
+        Object.fromEntries(types.map((type) => [type, work])),
+        known({
+          secret,
+          onError: ALL_TOLD
+            ? () => {
+                throw new Error("A function of the caller that throws.");
+              }
+            : undefined,
+        }),
+      );
+      return own;
+    };
+    const web = make(webhookHandler);
+    const node = make(nodeWebhookHandler);
+    const server = createServer(async (request, response) => {
+      if (run.handler.body_was_read) {
+        const parts = [];
+        for await (const part of request) parts.push(part);
+        request.body = JSON.parse(Buffer.concat(parts));
+      }
+      await node.handler(request, response);
+    });
+    await new Promise((ready) => server.listen(0, "127.0.0.1", ready));
+    try {
+      const address = `http://127.0.0.1:${server.address().port}/`;
+      const message = { method: "POST", headers, body: body + (run.handler.body_ends ?? "") };
+      const send = {
+        web: async () => {
+          const request = new Request(address, message);
+          if (run.handler.body_was_read) await request.json();
+          return (await web.handler(request)).status;
+        },
+        node: async () => (await fetch(address, message)).status,
+      };
+      did.statuses = [];
+      for (const copies of run.deliver) {
+        const both = [];
+        for (const one of Object.values(send))
+          both.push((await Promise.all(Array.from({ length: copies }, one))).sort((a, b) => a - b));
+        const [first, second] = both;
+        did.statuses.push(String(first) === String(second) ? first : { web: first, node: second });
+      }
+      did.ran = web.ran === node.ran ? web.ran : { web: web.ran, node: node.ran };
+    } finally {
+      server.close();
+    }
   },
   check_webhook: async () => {
     const { body, headers, with: how, now } = run.message;
