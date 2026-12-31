@@ -56,6 +56,7 @@ nothing is red but what stands in `known-red.json`.
 | `--only lost,webhook` | The scenarios with one of these words in their name         |
 | `--not more-than-4`   | Without the scenarios with one of these words in their name |
 | `--short`             | The short list, a few seconds                               |
+| `--told`              | With the log on, and a listener that throws at every event  |
 | `--packages <folder>` | Other packages than those in `packages/`                    |
 | `--server <folder>`   | Another test server than `server/`; the judge stays         |
 | `--json`              | One line of JSON for each scenario                          |

@@ -200,10 +200,10 @@ const drive = (command, { line, cwd, env, stop, most }) =>
     });
   });
 
-/** `client` is a name in CLIENTS, `packages` the folder with what a customer gets, `runtime` the program that runs it, `server` the folder of the test server. */
+/** `client` is a name in CLIENTS, `packages` the folder with what a customer gets, `runtime` the program that runs it, `server` the folder of the test server, `told` everything on that says what it does. */
 export const runOne = async (
   scenario,
-  { client, packages, runtime, server: folderOfServer = join(ROOT, "server") },
+  { client, packages, runtime, server: folderOfServer = join(ROOT, "server"), told },
 ) => {
   const place = await mkdtemp(join(tmpdir(), "scenario-"));
   const [work, home] = [join(place, "work"), join(place, "home")];
@@ -243,6 +243,7 @@ export const runOne = async (
       PYTHONDONTWRITEBYTECODE: "1",
       NO_PROXY: "127.0.0.1",
       ...scenario.env,
+      ...(told ? { NOVITORA_LOG: "debug", NOVITORA_SUITE_TOLD: "1" } : {}),
     };
     const command = [...(runtime ?? own.runtime).split(" "), join(ROOT, own.args[0]), ...own.args.slice(1)];
     const most = longest(scenario);
@@ -293,6 +294,7 @@ export const runOne = async (
       before: scenario.before ?? {},
       scenario,
       outside,
+      told,
     });
     const faults = server.said().split("\n").slice(1).join("\n").trim();
     if (faults) wrong.push(`the server itself went wrong: ${faults.slice(0, 500)}`);

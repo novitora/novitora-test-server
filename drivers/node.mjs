@@ -63,6 +63,13 @@ const input = () =>
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
 const did = { saved: [] };
+/** What the library says about its work, for a scenario that looks at it. With `--told` every scenario has it, and a function that throws. */
+const ALL_TOLD = process.env.NOVITORA_SUITE_TOLD === "1";
+const onEvent = (event) => {
+  did.told ??= [];
+  did.told.push(event);
+  if (ALL_TOLD) throw new Error("A function of the caller that throws.");
+};
 const keep = async (source, to = run.save_to) => did.saved.push(relative(process.cwd(), await save(source, to)));
 let client;
 let job;
@@ -169,6 +176,7 @@ try {
       baseURL: given.base_url + (settings.base_url_ends ?? ""),
       timeout: ms(settings.timeout_s),
       retries: settings.retries,
+      onEvent: run.listens || ALL_TOLD ? onEvent : undefined,
     }),
   );
   for (const step of steps) await STEPS[step]();

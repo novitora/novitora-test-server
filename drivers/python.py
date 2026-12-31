@@ -32,6 +32,16 @@ import novitora  # noqa: E402  (nothing of the library is loaded before the addr
 run = given.get("run", {})
 settings = given.get("client", {})
 ASYNC = "--asyncio" in sys.argv
+ALL_TOLD = os.environ.get("NOVITORA_SUITE_TOLD") == "1"
+told = []
+
+
+def on_event(event):
+    """What the library says about its work, for a scenario that looks at it. With `--told` every scenario has it, and a
+    function that raises."""
+    told.append(event)
+    if ALL_TOLD:
+        raise ValueError("A function of the caller that raises.")
 
 
 def number(value):
@@ -202,6 +212,7 @@ async def main():
             base_url=given["base_url"] + ends,
             timeout=number(settings.get("timeout_s")),
             retries=settings.get("retries"),
+            on_event=on_event if run.get("listens") or ALL_TOLD else None,
         )
         doing.client = (novitora.AsyncNovitora if ASYNC else novitora.Novitora)(**options)
         for step in run.get("do") or (["run", "save"] if "save_to" in run else ["run"]):
@@ -222,7 +233,7 @@ async def main():
                 result["went_on"] = tell(second)
     job = doing.job or {}
     more = {"job": result.get("job") or job.get("id"), "job_status": job.get("status")}
-    print(json.dumps({**result, **more, **doing.did, "ms": round((time.perf_counter() - began) * 1000)}), flush=True)
+    print(json.dumps({**result, **more, **doing.did, **({"told": told} if told else {}), "ms": round((time.perf_counter() - began) * 1000)}), flush=True)
     os._exit(0)
 
 

@@ -8,6 +8,8 @@ package has to survive (`scenarios/`, `drivers/`, `suite/`). Plain Node.js, no d
 - `npm ci --ignore-scripts`, then `npm run lint` and `npm test` (the list, the guards, the server; seconds, no packages).
 - `node suite/prepare.mjs` fetches the published packages into `packages/`. Then, each in a container without a network:
   - `node suite/start.mjs` all clients and scenarios, `--short` the short list, `--client` and `--only` a part of it
+  - `node suite/start.mjs --told` the same with everything on that says what a library does. No key, link or file name may
+    come out, and nothing may end in another way
   - `node suite/start.mjs --script show.mjs --client <client> --only <id>` one run in full: start here when one is red
   - `node suite/prepare.mjs --for-breaks`, then `node suite/start.mjs --script breaks.mjs`: every break of `breaks.json` is
     noticed

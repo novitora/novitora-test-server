@@ -917,5 +917,78 @@
       "saved": "whole",
       "within_ms": 110000
     }
+  },
+  {
+    "id": "it-tells-what-it-does",
+    "title": "The library tells what it does",
+    "why": "Somebody who looks for a fault sees each thing once and in its order, and the same in every language.",
+    "failed": {
+      "client": "node",
+      "version": "1.10.0",
+      "break": "a-repeat-is-not-told"
+    },
+    "needs": ["events"],
+    "sizes": {
+      "film.mov": 25000000
+    },
+    "faults": [
+      {
+        "call": "start",
+        "do": "drop_answer"
+      },
+      {
+        "call": "start",
+        "do": "answer_at_once",
+        "times": 0
+      },
+      {
+        "call": "read",
+        "do": "status",
+        "status": 503,
+        "code": "temporarily_unavailable",
+        "before": true
+      },
+      {
+        "call": "download",
+        "do": "cut",
+        "after_bytes": 20
+      }
+    ],
+    "run": {
+      "tool": "convert",
+      "file": "film.mov",
+      "to": "mp4",
+      "save_to": "out/",
+      "listens": true
+    },
+    "expect": {
+      "ends": "ok",
+      "starts": 2,
+      "jobs_paid": 1,
+      "saved": "whole",
+      "tells": [
+        "1 run: convert started",
+        "1 call: POST /v1/files/start-upload 201, tries: 1",
+        "1 progress: upload 0 of 25000000",
+        "1 call: PUT {upload} 200, tries: 1",
+        "1 progress: upload 25000000 of 25000000",
+        "1 call: GET /v1/files/{id} 200, tries: 1",
+        "1 retry: POST /v1/tools/convert connection_lost, try 2 follows",
+        "1 call: POST /v1/tools/convert 201, tries: 2",
+        "1 job: running",
+        "1 retry: GET /v1/jobs/{id} unavailable, try 2 follows",
+        "1 call: GET /v1/jobs/{id} 200, tries: 2",
+        "1 job: succeeded",
+        "1 run: convert succeeded",
+        "2 progress: download 0 of 42",
+        "2 retry: GET {result} connection_lost, try 2 follows",
+        "2 progress: download 42 of 42",
+        "2 call: GET {result} 206, tries: 2"
+      ],
+      "within_ms": 40000
+    },
+    "files": {
+      "film.mov": "slow"
+    }
   }
 ]
