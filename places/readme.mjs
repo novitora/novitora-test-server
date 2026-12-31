@@ -6,7 +6,7 @@
 // Writes what we support into the README of a package, from the list that the tests go through. The README has the lines
 // "<!-- places -->" and "<!-- /places -->", and the text between them is ours. --check changes nothing, and ends with 1
 // when the README says something else than the tests do. --installed checks the pages of all four packages as they went
-// out, as far as they have the list.
+// out. A page without the list is a fault too.
 import { globSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fail, flags, isGreen, isKnown, places } from "./lib.mjs";
@@ -67,17 +67,12 @@ if (options.installed) {
     const is = readFileSync(join(options.installed, inside[whose]()), "utf8").replaceAll("\r\n", "\n");
     const label = `the README of ${whose}`;
     const should = written(is, whose);
-    if (should === null) {
-      console.log(`none   ${label} has no such list`);
-      continue;
-    }
     const right = should === is;
     const known = !right && isKnown(label, whose);
     if (right) isGreen(label);
     else if (!known) wrong++;
-    console.log(
-      `${right ? "ok    " : known ? "known " : "FAILED"} ${label}${right ? " says what the tests do" : " does not say what the tests do"}`,
-    );
+    const says = right ? "says" : should === null ? "has no list of" : "does not say";
+    console.log(`${right ? "ok    " : known ? "known " : "FAILED"} ${label} ${says} what the tests do`);
   }
   if (wrong) fail(`write it: node places/readme.mjs <package> <README.md>`);
   process.exit(0);

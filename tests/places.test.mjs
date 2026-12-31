@@ -95,5 +95,9 @@ test("single-package runs work with only that package in installed.json", () => 
   const installedCheck = start("readme.mjs", "--installed", onlyNode, "--only", "node");
   assert.equal(installedCheck.status, 0, installedCheck.said);
   assert.match(installedCheck.said, /ok\s+the README of node/);
+  writeFileSync(join(onlyNode, "node/node_modules/@novitora/sdk/README.md"), "# Ours\n");
+  const withoutList = start("readme.mjs", "--installed", onlyNode, "--only", "node");
+  assert.equal(withoutList.status, 1, withoutList.said);
+  assert.match(withoutList.said, /FAILED the README of node has no list/);
   assert.equal(start("size.mjs", onlyNode, "--only", "action", "--json").status, 0);
 });
