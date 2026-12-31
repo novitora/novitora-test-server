@@ -137,7 +137,17 @@ const STEPS = {
         await new Promise((done) => setTimeout(done, takes));
         if (time <= fails) throw new Error("the work failed on purpose");
       };
-      own.handler = handler(Object.fromEntries(types.map((type) => [type, work])), { secret });
+      own.handler = handler(
+        Object.fromEntries(types.map((type) => [type, work])),
+        known({
+          secret,
+          onError: ALL_TOLD
+            ? () => {
+                throw new Error("A function of the caller that throws.");
+              }
+            : undefined,
+        }),
+      );
       return own;
     };
     const web = make(webhookHandler);
