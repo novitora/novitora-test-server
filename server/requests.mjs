@@ -58,6 +58,8 @@ import {
   alive,
   arrived,
   came,
+  checkDigest,
+  checksums,
   ext,
   fetchLink,
   hour,
@@ -153,8 +155,11 @@ export async function parse(req, form) {
   }
   return o;
 }
-export function sendBytes(req, res, bytes, name, type) {
+export function sendBytes(req, res, bytes, name, type, sha256 = null) {
+  // Of the whole file, also when only a part of it goes out.
+  const digest = sha256 && { "repr-digest": `sha-256=:${Buffer.from(sha256, "hex").toString("base64")}:` };
   const head = {
+    ...digest,
     "content-type": type,
     "content-disposition": `attachment; filename="${name.replace(/[^\x20-\x7e]|["\\]/g, "_")}"; filename*=UTF-8''${encodeURIComponent(name)}`,
     "accept-ranges": "bytes",
@@ -283,7 +288,7 @@ export async function handle(req, res) {
     return send(204, undefined, {
       "access-control-allow-methods": "GET,HEAD,POST,PUT,PATCH,DELETE",
       "access-control-allow-headers":
-        "authorization,content-type,idempotency-key,novitora-client,prefer,range,if-range,if-none-match",
+        "authorization,content-digest,content-type,idempotency-key,novitora-client,prefer,range,if-range,if-none-match",
       "access-control-max-age": "86400",
     });
   const same = (x) => {
@@ -349,7 +354,14 @@ export async function handle(req, res) {
       return f && link(f) && !stopped(home(f), f)
         ? same(f) ||
             ((give(home(f), f.size, f), true) &&
-              sendBytes(req, res, f.bytes, f.name, cat.mime[f.format] || "application/octet-stream"))
+              sendBytes(
+                req,
+                res,
+                f.bytes,
+                f.name,
+                cat.mime[f.format] || "application/octet-stream",
+                checksums(f).sha256,
+              ))
         : gone();
     }
     const batch = findZip(p[1]);
@@ -377,7 +389,7 @@ export async function handle(req, res) {
   if (p[0] === "_upload" && m === "PUT") {
     const [token, until] = (p[1] ?? "").split("-");
     const f = worlds.flatMap((w) => [...w.files.values()]).find((f) => f.token === token);
-    const i = +p[2] - 1;
+    let i = +p[2] - 1;
     if (!f?.up || f.status === "deleted" || !(i in f.up.parts) || !(+until * 1000 > Date.now() && +until <= hour()))
       return send(404, undefined);
     const b = await readBody(req, 100 * MB);
@@ -392,6 +404,8 @@ export async function handle(req, res) {
       );
     if (b.length !== partSize(f, i))
       throw new Fail("file_not_uploaded", `Part ${i + 1} should have ${partSize(f, i)} bytes and ${b.length} arrived.`);
+    checkDigest(req.headers, b, `Part ${i + 1}`);
+    if (f.up.swaps && i < 2) i = 1 - i;
     if (!f.up.parts[i]) came(w, b.length, f);
     takePart(f, i, b);
     arrived(f);
@@ -890,7 +904,7 @@ export async function handle(req, res) {
         return addFile(c, x.name, {
           status: "uploading",
           size: x.size,
-          up: { parts: Array(n).fill(null), part_size: per },
+          up: { parts: Array(n).fill(null), part_size: per, swaps: n > 2 && req.swapsParts },
         });
       });
     }
@@ -928,7 +942,14 @@ export async function handle(req, res) {
       if (!alive(f)) throw new Fail("not_found", "This file is gone.");
       if (same(f)) return;
       give(a, f.size, f, "key");
-      return sendBytes(req, res, f.bytes, f.name, cat.mime[f.format] || "application/octet-stream");
+      return sendBytes(
+        req,
+        res,
+        f.bytes,
+        f.name,
+        cat.mime[f.format] || "application/octet-stream",
+        checksums(f).sha256,
+      );
     }
     if (sub === "content" && m === "PUT") {
       need("run");
@@ -939,8 +960,10 @@ export async function handle(req, res) {
         throw new Fail("file_in_use", "The bytes of this file cannot be changed any more. Send a new file.");
       if (b.length !== f.size)
         throw new Fail("file_not_uploaded", `${f.id} should have ${f.size} bytes and ${b.length} arrived.`);
+      checkDigest(req.headers, b, f.id);
       came(a, b.length, c);
-      f.up = { part_size: f.size, parts: [b] };
+      const sums = f.up.parts.map((_, i) => sha(b.subarray(i * f.up.part_size, (i + 1) * f.up.part_size)));
+      f.up = { part_size: f.size, parts: [b], sums };
       arrived(f, true);
       lastByte(a, f);
       return send(200, showFile(f, c));
@@ -1032,6 +1055,7 @@ export async function handle(req, res) {
         b,
         l.length === 1 ? l[0].name : `${j.stem}.zip`,
         l.length === 1 ? cat.mime[l[0].format] || "application/octet-stream" : "application/zip",
+        l.length === 1 ? checksums(l[0]).sha256 : null,
       );
     }
     if (sub === "result" && m === "GET") {

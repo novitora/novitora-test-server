@@ -50,6 +50,7 @@ const SHOWN = [
   "content-range",
   "accept-ranges",
   "etag",
+  "repr-digest",
 ].join(",");
 
 let calls = [];
@@ -216,8 +217,11 @@ const answer = async (req, res) => {
   if (!isOfTheTest && isAtOnce(faults, req.method, path))
     req.url = req.url.replace(/([?&])wait=\d+&?/, "$1").replace(/[?&]$/, "");
   if (["ignore_range", "pack"].includes(fault?.do)) delete req.headers.range;
+  if (fault?.do === "swap_parts") req.swapsParts = true;
   const { bytes, size } = await readAll(req, MOST_IN_ONE_REQUEST);
+  // As the client sent it, whatever happens to it from here on.
   Object.assign(call, { body_size: size, body_sha256: size ? sha(bytes) : null });
+  if (fault?.do === "arrives_changed" && size) bytes[fault.at ?? size >> 1] ^= 1;
   if (/json/.test(req.headers["content-type"] ?? "") && size && size < 65536) call.body = bytes.toString();
   if (isControl) {
     try {

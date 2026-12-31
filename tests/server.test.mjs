@@ -3,6 +3,7 @@
 // The server's own promises: it is reached from this machine only, and its mistakes are the ones that were asked for.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import http from "node:http";
 import { networkInterfaces } from "node:os";
 import { join } from "node:path";
@@ -311,4 +312,41 @@ test("a word behind the ? that is not there gets no made-up suggestion", async (
   const message = async (path) => (await (await fetch(`${address}/v1/${path}`, { headers: KEY })).json()).error.message;
   assert.equal(await message("account?wait=10"), 'There is no "wait" here.');
   assert.match(await message("jobs?limt=10"), /Did you mean "limit"\?$/);
+});
+
+test("a file says its checksum, other bytes than those of Content-Digest are refused, and a download says it too", async () => {
+  const digest = (bytes, how) => createHash("sha256").update(bytes).digest(how);
+  const saying = (bytes) => ({ "content-digest": `sha-256=:${digest(bytes, "base64")}:` });
+  const start = async (size, more) => {
+    const body = JSON.stringify({ name: "a.pdf", size, ...more });
+    const headers = { ...KEY, "content-type": "application/json" };
+    return (await fetch(`${address}/v1/files/start-upload`, { method: "POST", headers, body })).json();
+  };
+  const read = async ({ id }) => (await fetch(`${address}/v1/files/${id}`, { headers: KEY })).json();
+  const put = (url, body, headers) => fetch(url, { method: "PUT", body, headers });
+
+  const one = await start(4);
+  assert.equal(one.sha256, null);
+  await fault({ call: "part", do: "arrives_changed" });
+  const refused = await put(one.upload.parts[0].url, "%PDF", saying("%PDF"));
+  assert.deepEqual([refused.status, (await refused.json()).error.retryable], [409, true]);
+  assert.equal((await put(one.upload.parts[0].url, "%PDF", saying("%PDF"))).status, 200);
+  const { sha256, sha256_parts: none } = await read(one);
+  assert.deepEqual([sha256, none], [digest("%PDF", "hex"), null]);
+  const there = await fetch(`${address}/v1/files/${one.id}/content`, { headers: { ...KEY, range: "bytes=1-" } });
+  assert.equal(there.headers.get("repr-digest"), saying("%PDF")["content-digest"]);
+
+  // Two parts of the same size, and a small third one.
+  const parts = ["a", "b", "c"].map((letter, i) => Buffer.alloc(i < 2 ? 5_242_880 : 7, letter));
+  const sizes = { size: 5_242_880 * 2 + 7, more: { part_size: 5_242_880 } };
+  const ofParts = async () => {
+    const file = await start(sizes.size, sizes.more);
+    for (const [i, { url }] of file.upload.parts.entries())
+      assert.equal((await put(url, parts[i], saying(parts[i]))).status, 200);
+    return (await read(file)).sha256_parts;
+  };
+  const inOrder = (...order) => digest(Buffer.concat(order.map((i) => digest(parts[i]))), "hex");
+  await fault({ call: "start_upload", do: "swap_parts" });
+  assert.equal(await ofParts(), inOrder(1, 0, 2));
+  assert.equal(await ofParts(), inOrder(0, 1, 2));
 });

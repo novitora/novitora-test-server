@@ -83,6 +83,8 @@ The kinds of `call`: `any`, `start`, `read`, `list`, `cancel`, `delete`, `upload
 | `cut`             | The answer stops in the middle                                | `after_bytes` or `from_the_end`; `size`: `known`, `chunks` or `unknown`         |
 | `wrong_size`      | `Content-Length` is not what comes                            | `by` (10)                                                                       |
 | `other_bytes`     | One byte of the answer is another one                         | `at`                                                                            |
+| `arrives_changed` | One byte of what the client sent is another one               | `at`                                                                            |
+| `swap_parts`      | The first two parts of this upload are put together swapped   | for `start_upload`, and a file of three parts or more                           |
 | `ignore_range`    | The whole file, where a part was asked for                    |                                                                                 |
 | `answer_at_once`  | No waiting, although `?wait=` asked for it                    |                                                                                 |
 | `web_page`        | 200 with the sign-in page of a network                        | `text`                                                                          |
